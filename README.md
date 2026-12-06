@@ -65,22 +65,6 @@ canvas#c{touch-action:none}
 #pvpIntro .pvp-note { margin-top: 6px; font-size: 13px; opacity: .75; }
 #pvpIntro .pvp-count { margin-top: 14px; font-size: 56px; font-weight: bold; }
 @keyframes pvpIn { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
-
-/* Окно аккаунта */
-#accm { display: none; position: fixed; inset: 0; z-index: 7; background: rgba(0, 0, 0, .7); align-items: center; justify-content: center; padding: 12px; }
-#accm .card { background: var(--bg); color: var(--fg); border-radius: 14px; padding: 18px; max-width: 420px; width: 100%; max-height: 90vh; overflow: auto; text-align: center; }
-#accm h3 { margin: 0 0 6px; font-size: 22px; }
-#accm .acc-note { font-size: 13px; opacity: .8; margin: 6px 0; }
-#accm .acc-sep { border-top: 1px solid #8886; margin-top: 10px; padding-top: 6px; font-size: 12px; opacity: .7; }
-#accm .acc-status { min-height: 18px; margin: 8px 0 2px; font-size: 14px; font-weight: bold; }
-#accm .acc-status.err { color: #e63946; }
-#accm .acc-g { background: #fff; color: #222; border-color: #888; font-weight: bold; }
-#accm .acc-main { background: #3a86ff; color: #fff; border-color: #3a86ff; font-weight: bold; }
-#accm button:disabled { opacity: .5; cursor: not-allowed; }
-#accm .acc-lb { text-align: left; font-size: 14px; margin: 6px 0; padding: 0; list-style: none; }
-#accm .acc-lb li { display: flex; gap: 8px; padding: 4px 6px; border-bottom: 1px solid #8884; }
-#accm .acc-lb li.me { background: rgba(58, 134, 255, .2); font-weight: bold; }
-#accm .acc-lb .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head><body>
 <h1>Shop Simulator</h1>
@@ -91,7 +75,7 @@ canvas#c{touch-action:none}
 <button data-k="1">🍎1</button><button data-k="2">🥕2</button><button data-k="3">🥛3</button><button data-k="4">🧀4</button><button data-k="5">🗡5</button><button data-k="6">📢6</button><button data-k="7">👟7</button><button data-k="8">⭐8</button><button data-k="9">🏁9</button><button id="be">E</button><button id="bf" style="display:none">🤢 F</button><button id="bx">✖ Отказать</button><button id="bm">☰ Меню</button>
 </div>
 <p>← → / A D — ходить, ↑ / W / Пробел — прыжок. 1–5 — купить (🍎 🥕 🥛 🧀 🗡; в правом магазине дешевле), 6 — реклама, 7 — скорость, 8 — +0.5 звезды, 9 — закончить игру (нужно 5 звёзд и $10000); 6–9 только в правом магазине. Левый магазин: E — продать, Q — отказать (3 отказа = −0.5★). Кликер (розовая комната за казино): прыгай и бей блок снизу, 10 ударов = $1. Дом магии (за кликером): E — случайное зелье за $100, 1 — выбрать эффект за $1000. Казино: 1/2/3 — ставка +10/+100/+1000, 6 — +1, 4 — всё, 5 — сброс, E — крутить. Проигрыш: 0 звёзд.</p>
-<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.0</div><div class="card">
+<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.1</div><div class="card">
 <h2>Shop Simulator</h2>
 <canvas id="pv" width="96" height="96"></canvas>
 <div><b>Цвет</b></div><div class="row" id="cols"></div>
@@ -102,7 +86,6 @@ canvas#c{touch-action:none}
 <button id="start">▶ Обычная игра</button>
 <div id="nrec" style="font-size:13px;opacity:.85;margin-top:4px"></div>
 <div class="row"><button id="nm" style="display:none">↻ Обычная игра</button></div>
-<div class="row"><button id="accBtn">👤 Войти в аккаунт</button></div>
 <div class="row"><button id="pvpBtn" style="font-weight:bold">⚔ Соревновательный режим</button></div>
 <div class="row"><button id="altBtn" style="font-weight:bold">🎭 Альтернативные режимы</button></div>
 <div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Справка и сервис</div>
@@ -229,348 +212,6 @@ canvas#c{touch-action:none}
 <button id="ctlJ">Прыжок: весь экран</button><button id="ctlReset">↺ По умолчанию</button><button id="ctlOk" style="background:#3a86ff;color:#fff;border-color:#3a86ff">✔ Готово</button>
 <div style="width:100%;text-align:center;opacity:.8">Перетащи кнопки в нужное место</div></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-/*
- * ВСТАВЬ СВОЙ КОНФИГ FIREBASE В ЭТОТ БЛОК (остальной код трогать не нужно).
- * Конфиг Firebase для аккаунтов (Authentication + Cloud Firestore).
- *
- * Как получить значения:
- *   console.firebase.google.com → твой проект → ⚙ Project settings →
- *   Your apps → Web app (</>) → SDK setup and configuration → Config.
- *
- * Эти ключи публичные: их можно хранить в репозитории. Данные защищают
- * правила Firestore (файл firestore.rules в корне проекта).
- * Пока здесь стоят заглушки, игра работает без аккаунтов (как гость).
- */
-window.FIREBASE_CONFIG = {
-  apiKey: 'ВСТАВЬ_СЮДА',
-  authDomain: 'ВСТАВЬ_СЮДА.firebaseapp.com',
-  projectId: 'ВСТАВЬ_СЮДА',
-  storageBucket: 'ВСТАВЬ_СЮДА.appspot.com',
-  messagingSenderId: 'ВСТАВЬ_СЮДА',
-  appId: 'ВСТАВЬ_СЮДА'
-};
-</script>
-<script>
-/*
- * Аккаунты (Firebase Authentication + Cloud Firestore).
- *
- * Профиль игрока лежит в документе users/{uid}:
- *   { nick, rating, rateOn, achievements[], skin{c,e,m,g}, createdAt, updatedAt }
- * Гость играет как раньше (localStorage). После входа профиль с сервера
- * заменяет локальный рейтинг / ник / скин, достижения объединяются.
- *
- * Подключается ДО multiplayer.js и game.js, отдаёт window.ACC.
- * Если Firebase не настроен (js/firebase-config.js) или SDK не загрузился,
- * игра работает без аккаунтов.
- */
-(function () {
-  'use strict';
-
-  const $ = id => document.getElementById(id);
-  const cfg = window.FIREBASE_CONFIG;
-  const configured = !!(cfg && cfg.apiKey && cfg.projectId && !/ВСТАВЬ/i.test(cfg.apiKey + cfg.projectId));
-  const hasSdk = typeof firebase !== 'undefined' && !!firebase.firestore && !!firebase.auth;
-  const enabled = configured && hasSdk;
-
-  let auth = null, db = null, user = null, ref = null;
-  let resolved = false;            // известно ли состояние входа
-  let queue = [];                  // изменения рейтинга до готовности входа
-  let chain = Promise.resolve();   // записи идут по очереди
-  let remoteAch = new Set();       // достижения, которые уже лежат на сервере
-  let lastSkin = '';
-  const timers = {};
-
-  const TS = () => firebase.firestore.FieldValue.serverTimestamp();
-  const later = (key, fn, ms) => { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); };
-  const PVP_ = () => window.PVP;
-
-  /* ---------- окно аккаунта ---------- */
-  const modal = document.createElement('div');
-  modal.id = 'accm';
-  modal.innerHTML =
-    '<div class="card">' +
-    '<h3>👤 Аккаунт</h3>' +
-    '<div id="accOff" class="acc-note" style="display:none"></div>' +
-    '<div id="accOut" style="display:none">' +
-    '<p class="acc-note">Войди, чтобы рейтинг, достижения и скин сохранялись в облаке и были на всех устройствах.</p>' +
-    '<div class="row"><button id="accGoogle" class="acc-g">Войти через Google</button></div>' +
-    '<div class="acc-sep">или почта и пароль</div>' +
-    '<input id="accEmail" type="email" placeholder="Почта" autocomplete="email">' +
-    '<input id="accPass" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password">' +
-    '<div class="row"><button id="accIn" class="acc-main">Войти</button><button id="accReg">Регистрация</button></div>' +
-    '<div class="row"><button id="accReset">Забыл пароль</button></div>' +
-    '</div>' +
-    '<div id="accIn_" style="display:none">' +
-    '<p class="acc-note">Ты вошёл: <b id="accWho"></b></p>' +
-    '<div class="acc-note">🏆 Рейтинг: <b id="accRt">500</b></div>' +
-    '<div class="acc-sep">Таблица лидеров</div>' +
-    '<ol id="accLb" class="acc-lb"></ol>' +
-    '<div class="row"><button id="accOutBtn">Выйти</button></div>' +
-    '</div>' +
-    '<div id="accStatus" class="acc-status"></div>' +
-    '<button id="accClose">Закрыть</button>' +
-    '</div>';
-  document.body.appendChild(modal);
-
-  function status(text, err) {
-    const el = $('accStatus');
-    el.textContent = text || '';
-    el.className = 'acc-status' + (err ? ' err' : '');
-  }
-  function errText(e) {
-    const c = (e && e.code) || '';
-    const map = {
-      'auth/invalid-email': 'Некорректная почта.',
-      'auth/user-not-found': 'Такого аккаунта нет.',
-      'auth/wrong-password': 'Неверный пароль.',
-      'auth/invalid-credential': 'Неверная почта или пароль.',
-      'auth/email-already-in-use': 'Эта почта уже зарегистрирована.',
-      'auth/weak-password': 'Слишком короткий пароль (минимум 6 символов).',
-      'auth/missing-password': 'Введи пароль.',
-      'auth/popup-closed-by-user': 'Окно входа закрыто.',
-      'auth/cancelled-popup-request': 'Окно входа закрыто.',
-      'auth/popup-blocked': 'Браузер заблокировал всплывающее окно.',
-      'auth/network-request-failed': 'Нет соединения с интернетом.',
-      'auth/too-many-requests': 'Слишком много попыток. Подожди немного.',
-      'auth/unauthorized-domain': 'Этот домен не добавлен в Authentication → Settings → Authorized domains.',
-      'auth/operation-not-allowed': 'Этот способ входа не включён в консоли Firebase.',
-      'permission-denied': 'Правила Firestore отклонили запись. Проверь firestore.rules.',
-      'unavailable': 'Firestore недоступен. Проверь интернет.',
-      'not-found': 'База данных не создана: Firebase Console → Firestore Database → Create database.',
-      'failed-precondition': 'Firestore ещё не готов или не создан. Создай базу в консоли Firebase.'
-    };
-    return map[c] || ('Ошибка: ' + (e && (e.message || e.code) || 'неизвестно'));
-  }
-
-  function profile() { return (PVP_() && PVP_().profile) || { rating: 500, nick: '', ratingOn: true }; }
-
-  function render() {
-    const btn = $('accBtn');
-    const off = $('accOff');
-    $('accOut').style.display = 'none';
-    $('accIn_').style.display = 'none';
-    off.style.display = 'none';
-    if (!enabled) {
-      off.style.display = 'block';
-      off.textContent = configured
-        ? 'Не удалось загрузить Firebase SDK (нет интернета или заблокирован CDN). Игра работает как гость.'
-        : 'Аккаунты не настроены: заполни js/firebase-config.js (см. README). Пока игра работает как гость.';
-      if (btn) btn.textContent = '👤 Аккаунт (недоступен)';
-      return;
-    }
-    if (user) {
-      $('accIn_').style.display = 'block';
-      const nick = profile().nick || user.displayName || user.email || 'Игрок';
-      $('accWho').textContent = nick + (user.email ? ' (' + user.email + ')' : '');
-      $('accRt').textContent = String(profile().rating);
-      if (btn) btn.textContent = '👤 ' + nick;
-    } else {
-      $('accOut').style.display = 'block';
-      if (btn) btn.textContent = '👤 Войти в аккаунт';
-    }
-  }
-
-  function loadLeaderboard() {
-    const ol = $('accLb');
-    ol.innerHTML = '';
-    if (!enabled || !user) return;
-    db.collection('users').orderBy('rating', 'desc').limit(10).get().then(snap => {
-      ol.innerHTML = '';
-      let i = 0;
-      snap.forEach(d => {
-        const v = d.data();
-        const li = document.createElement('li');
-        if (user && d.id === user.uid) li.className = 'me';
-        const a = document.createElement('span'); a.textContent = String(++i) + '.';
-        const n = document.createElement('span'); n.className = 'n'; n.textContent = String(v.nick || 'Игрок');
-        const r = document.createElement('span'); r.textContent = '🏆 ' + v.rating;
-        li.append(a, n, r);
-        ol.appendChild(li);
-      });
-      if (!i) ol.textContent = 'Пока пусто.';
-    }).catch(e => status(errText(e), true));
-  }
-
-  function open() {
-    render();
-    status('');
-    modal.style.display = 'flex';
-    loadLeaderboard();
-  }
-  function close() { modal.style.display = 'none'; }
-
-  /* ---------- профиль ---------- */
-  const skinObj = () => ({ c: skin.c, e: skin.e, m: !!skin.m, g: skin.g || null });
-  const validAch = ids => ids.filter(id => ACHS.some(a => a.id === id));
-  const cleanNick = n => String(n || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
-
-  /** Возвращает true, если профиль только что создан (перенос локальных данных). */
-  async function loadProfile(u) {
-    const snap = await ref.get();
-    const p = profile();
-    if (!snap.exists) {
-      const nick = cleanNick(p.nick || u.displayName) || ('Игрок' + (100 + Math.floor(Math.random() * 900)));
-      const data = {
-        nick, rating: Math.max(0, Math.min(1500, p.rating)), rateOn: !!p.ratingOn,
-        achievements: validAch(Array.from(ach)), skin: skinObj(),
-        createdAt: TS(), updatedAt: TS()
-      };
-      await ref.set(data);
-      remoteAch = new Set(data.achievements);
-      lastSkin = JSON.stringify(data.skin);
-      PVP_().applyRemote({ nick, rating: data.rating, ratingOn: data.rateOn });
-      return true;
-    }
-    const d = snap.data();
-    // достижения: объединяем, лишние локальные отправятся на сервер
-    remoteAch = new Set(validAch(Array.isArray(d.achievements) ? d.achievements : []));
-    remoteAch.forEach(id => ach.add(id));
-    saveAch();
-    // рейтинг, ник, настройка рейтинга и скин: сервер главнее
-    PVP_().applyRemote({ nick: cleanNick(d.nick), rating: Number.isInteger(d.rating) ? d.rating : 500, ratingOn: d.rateOn !== false });
-    if (d.skin) { applySkin(d.skin); lastSkin = JSON.stringify(skinObj()); }
-    menuRender();
-    return false;
-  }
-
-  function enqueue(fn) {
-    chain = chain.then(fn).catch(e => { console.warn('[ACC]', e); status(errText(e), true); });
-    return chain;
-  }
-  const patch = fields => enqueue(() => ref.update(Object.assign({}, fields, { updatedAt: TS() })));
-
-  /** Изменение рейтинга на сервере (транзакция, не ниже 0, ±5 за запись). */
-  function applyDelta(delta) {
-    return enqueue(async () => {
-      const nr = await db.runTransaction(async tx => {
-        const s = await tx.get(ref);
-        const cur = s.exists && Number.isInteger(s.data().rating) ? s.data().rating : 500;
-        const next = Math.max(0, cur + delta);
-        tx.update(ref, { rating: next, updatedAt: TS() });
-        return next;
-      });
-      PVP_().applyRemote({ rating: nr });
-      render();
-    });
-  }
-
-  function localReset() {
-    try { ['shopwon', 'shophard'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
-    ach.clear();
-    saveAch();
-    remoteAch = new Set();
-    PVP_().applyRemote({ rating: 500, nick: '', ratingOn: true });
-    applySkin(null);
-    lastSkin = '';
-    menuRender();
-  }
-
-  /* ---------- публичный API для игры ---------- */
-  window.ACC = {
-    get enabled() { return enabled; },
-    get user() { return user; },
-    open,
-    /** Рейтинг изменился на delta (из multiplayer.js). */
-    rating(delta) {
-      if (!enabled || !delta) return;
-      if (!resolved) { queue.push(delta); return; }
-      if (user && ref) applyDelta(delta);
-    },
-    nick(n) {
-      if (!user || !ref) return;
-      const v = cleanNick(n);
-      if (v) later('nick', () => patch({ nick: v }).then(render), 600);
-    },
-    rateOn(v) { if (user && ref) later('rate', () => patch({ rateOn: !!v }), 600); },
-    ach() {
-      if (!user || !ref) return;
-      later('ach', () => {
-        const ids = validAch(Array.from(ach)).filter(id => !remoteAch.has(id));
-        if (!ids.length) return;
-        enqueue(() => ref.update({ achievements: firebase.firestore.FieldValue.arrayUnion(...ids), updatedAt: TS() })
-          .then(() => ids.forEach(id => remoteAch.add(id))));
-      }, 1200);
-    },
-    skin() {
-      if (!user || !ref) return;
-      later('skin', () => {
-        const s = skinObj(), j = JSON.stringify(s);
-        if (j !== lastSkin) enqueue(() => ref.update({ skin: s, updatedAt: TS() }).then(() => { lastSkin = j; }));
-      }, 1500);
-    }
-  };
-
-  /* ---------- Firebase и события интерфейса ---------- */
-  const accBtn = $('accBtn');
-  if (accBtn) accBtn.onclick = open;
-  $('accClose').onclick = close;
-  render();
-
-  if (enabled) {
-    try {
-      firebase.initializeApp(cfg);
-      auth = firebase.auth();
-      auth.languageCode = 'ru';
-      db = firebase.firestore();
-    } catch (e) {
-      console.warn('[ACC] init failed', e);
-    }
-  }
-
-  if (enabled && auth) {
-    auth.onAuthStateChanged(async u => {
-      user = u || null;
-      let created = false;
-      if (user) {
-        ref = db.collection('users').doc(user.uid);
-        try { created = await loadProfile(user); } catch (e) { status(errText(e), true); }
-      } else {
-        ref = null;
-      }
-      const q = queue; queue = []; resolved = true;
-      // отложенные изменения (штраф за закрытую вкладку): только для уже существующего профиля
-      if (user && ref && !created) q.forEach(d => applyDelta(d));
-      render();
-      if (modal.style.display === 'flex') { loadLeaderboard(); if (user) status(''); }
-    });
-
-    const emailPass = () => ({ e: $('accEmail').value.trim(), p: $('accPass').value });
-    const run = async (fn, okText) => {
-      status('…');
-      try { await fn(); status(okText || ''); } catch (e) { status(errText(e), true); }
-    };
-    $('accGoogle').onclick = () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
-    $('accIn').onclick = () => { const v = emailPass(); run(() => auth.signInWithEmailAndPassword(v.e, v.p)); };
-    $('accReg').onclick = () => { const v = emailPass(); run(() => auth.createUserWithEmailAndPassword(v.e, v.p)); };
-    $('accReset').onclick = () => {
-      const v = emailPass();
-      if (!v.e) { status('Введи почту, на неё придёт письмо.', true); return; }
-      run(() => auth.sendPasswordResetEmail(v.e), 'Письмо для сброса пароля отправлено.');
-    };
-    $('accOutBtn').onclick = async () => {
-      if (!confirm('Выйти? Данные на этом устройстве будут сброшены — они сохранены в аккаунте.')) return;
-      await auth.signOut();
-      user = null; ref = null;
-      localReset();
-      render();
-      loadLeaderboard();
-    };
-  }
-
-  // Клавиши внутри окна не должны доходить до игры.
-  ['keydown', 'keyup'].forEach(ev => modal.addEventListener(ev, e => {
-    e.stopPropagation();
-    if (ev === 'keydown') {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'Enter' && enabled && !user && (e.target.id === 'accEmail' || e.target.id === 'accPass')) $('accIn').click();
-    }
-  }));
-})();
-</script>
 <script>
 /*
  * Shopy — бот для соревновательного режима Shop Simulator.
@@ -847,7 +488,9 @@ window.FIREBASE_CONFIG = {
   // Если делаешь форк — поменяй APP_ID, чтобы не пересекаться с чужими лобби.
   const APP_ID = 'shopsim-pvp-v1';
   const LOBBY_SLOTS = 4;
-  const PEER_OPTS = { debug: 0 };       // публичный облачный сервер PeerJS
+  // Публичный облачный сервер PeerJS. Свой сервер: window.PVP_PEER_OPTIONS = { host, port, path, secure } до подключения этого файла.
+  const PEER_OPTS = Object.assign({ debug: 0 }, window.PVP_PEER_OPTIONS || {});
+  const CONNECT_MS = 12000;             // WebRTC через TURN может подключаться несколько секунд
   const PROTO = 1;                      // версия сетевого протокола
   const RATING_START = 500;
   const RATING_STEP = 5;
@@ -880,19 +523,12 @@ window.FIREBASE_CONFIG = {
   let myNick = store.get(KEY_NICK, '');
   let ratingOn = store.get(KEY_RATE_ON, '1') !== '0';
 
-  /** Только на устройстве (без отправки в аккаунт). */
-  function setRatingLocal(v) {
+  /** Рейтинг хранится на устройстве (localStorage). */
+  function setRating(v) {
     myRating = Math.max(0, Math.round(v));          // ниже 0 не бывает
     store.set(KEY_RATING, String(myRating));
     refreshRatingLabels();
     if (myRating >= 1000 && typeof grant === 'function') grant('master');
-  }
-  /** Изменение рейтинга по итогам матча: на устройстве и в аккаунте (если выполнен вход). */
-  function setRating(v) {
-    const before = myRating;
-    setRatingLocal(v);
-    const d = myRating - before;
-    if (d && window.ACC) window.ACC.rating(d);
   }
 
   // Если вкладку закрыли посреди матча с рейтингом — это сдача (−5).
@@ -998,7 +634,6 @@ window.FIREBASE_CONFIG = {
     myNick = n;
     $('pvpNick').value = n;
     store.set(KEY_NICK, n);
-    if (window.ACC) window.ACC.nick(n);
     return n;
   }
   function myHi() {
@@ -1086,7 +721,7 @@ window.FIREBASE_CONFIG = {
     return new Promise(resolve => {
       let done = false;
       const end = prof => { if (done) return; done = true; clearTimeout(t); conn.__hs = null; resolve(prof); };
-      const t = setTimeout(() => { end(null); try { conn.close(); } catch (e) { /* ignore */ } }, 6000);
+      const t = setTimeout(() => { end(null); try { conn.close(); } catch (e) { /* ignore */ } }, 10000);
       conn.__hs = d => {
         if (d.t === 'hi') end(cleanProfile(d));
         else if (d.t === 'busy') end(null);
@@ -1126,7 +761,7 @@ window.FIREBASE_CONFIG = {
   /* ===================== поиск соперника ===================== */
   function fail(e) {
     const t = e && e.type;
-    let text = 'Не удалось подключиться к серверу PeerJS. Проверь интернет и попробуй ещё раз.';
+    let text = 'Не удалось подключиться к серверу PeerJS (' + (t || 'ошибка') + '). Проверь интернет, VPN и блокировщики; если игра открыта внутри Claude-артефакта, мультиплеер там заблокирован — открой версию на GitHub Pages.';
     if (t === 'browser-incompatible') text = 'Этот браузер не поддерживает WebRTC.';
     resetNet();
     setBusy(false);
@@ -1143,9 +778,11 @@ window.FIREBASE_CONFIG = {
     try {
       while (id === searchId) {
         // 1) пробуем зайти к тому, кто уже ждёт
+        setStatus(label + ' (подключаемся к серверу…)');
         const peer = trackPeer(await openPeer());
         if (id !== searchId) return;
-        const conn = await scan(peer, slots, 3500);
+        setStatus(label);
+        const conn = await scan(peer, slots, CONNECT_MS);
         if (id !== searchId) return;
         if (conn) {
           const prof = await guestHandshake(conn);
@@ -1534,23 +1171,6 @@ window.FIREBASE_CONFIG = {
       $('altBtn').disabled = inMatch;
       $('pvpBtn').disabled = inMatch;
     },
-    /** Профиль для аккаунта. */
-    get profile() { return { rating: myRating, nick: myNick, ratingOn }; },
-    /** Применить данные профиля из аккаунта (без повторной отправки). */
-    applyRemote(p) {
-      if (typeof p.rating === 'number') setRatingLocal(p.rating);
-      if (typeof p.nick === 'string') {
-        myNick = p.nick;
-        if (p.nick) store.set(KEY_NICK, p.nick); else store.del(KEY_NICK);
-        const inp = $('pvpNick');
-        if (inp) inp.value = myNick;
-      }
-      if (typeof p.ratingOn === 'boolean') {
-        ratingOn = p.ratingOn;
-        store.set(KEY_RATE_ON, ratingOn ? '1' : '0');
-        refreshRateBtn();
-      }
-    },
     drawOpp, drawHud, drawOver
   };
 
@@ -1562,7 +1182,6 @@ window.FIREBASE_CONFIG = {
     ratingOn = !ratingOn;
     store.set(KEY_RATE_ON, ratingOn ? '1' : '0');
     refreshRateBtn();
-    if (window.ACC) window.ACC.rateOn(ratingOn);
   };
   $('pvpPlay').onclick = startRandom;
   $('pvpRoom').onclick = startRoom;
@@ -1594,7 +1213,6 @@ window.FIREBASE_CONFIG = {
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d'),G=360;
 const NET=window.PVP||null; /* соревновательный режим, см. js/multiplayer.js */
-const ACCT=window.ACC||null; /* аккаунты, см. js/accounts.js */
 const items=[
  {n:'Яблоко',buy:5,out:8,sell:10,c:'#d62828'},
  {n:'Морковка',buy:50,out:55,sell:60,c:'#f77f00'},
@@ -1707,7 +1325,7 @@ function menuRender(){if(!canWear(skin.e)||skin.e==6||skin.e==8)skin.e=0;if(!has
  cols2.style.display=skin.g?'flex':'none';gt.textContent=(hasAch('tg')?'':'🔒 ')+'Градиент: '+(skin.g?'вкл (выбери 2-й цвет)':'выкл');altBtn.textContent=(hasAch('normal')?'':'🔒 ')+'🎭 Альтернативные режимы';gt.classList.toggle('on',!!skin.g);
  ACHS.forEach(a=>{const q=eyes.querySelector('[data-e="'+a.face+'"]');if(q)q.textContent=(hasAch(a.id)?'':'🔒 ')+EYES[a.face]});mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);
  document.querySelectorAll('.eb').forEach(b=>b.classList.toggle('on',+b.dataset.e==skin.e));
- try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}if(ACCT)ACCT.skin()}
+ try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}}
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.c=c;menuRender()};cols.appendChild(b)});
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.g=c;menuRender()};cols2.appendChild(b)});
 function buildPicker(){
@@ -1768,7 +1386,7 @@ function recWin(){
  lastBest=rec[m];recUI()}
 const hasAch=id=>ach.has(id);
 const canWear=e=>!FACE_ACH[e]||ach.has(FACE_ACH[e]);
-function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}if(ACCT)ACCT.ach()}
+function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}}
 function faceCv(e,size){const r=size>40?4:2,c=document.createElement('canvas');c.width=c.height=32*r;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.scale(r,r);e===22?sq(g,2,2,'#aaaaaa',e,true,'#ffffff'):sq(g,2,2,'#ffffff',e,true,null);return c}
 function gradCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,size*2,size*2);gr.addColorStop(0,'#ff595e');gr.addColorStop(1,'#2979ff');g.fillStyle=gr;g.fillRect(4,4,size*2-8,size*2-8);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(4,4,size*2-8,size*2-8);return c}
 function trophyCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.font=(size*1.5)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('🏆',size,size+2);return c}
