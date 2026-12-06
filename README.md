@@ -1,4 +1,1600 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Shop Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f1ec;--fg:#222;--btn:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1c20;--fg:#eee;--btn:#2c2e35}}
+:root[data-theme="dark"]{--bg:#1b1c20;--fg:#eee;--btn:#2c2e35}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,Arial,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:8px}
+h1{margin:6px 0;font-size:22px}
+canvas#c{max-width:100%;height:auto;border-radius:8px;background:#87c4e8}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+button{font-size:16px;padding:9px 13px;border:1px solid #888;border-radius:8px;background:var(--btn);color:var(--fg);touch-action:manipulation;cursor:pointer}
+p{font-size:13px;margin:6px;text-align:center;opacity:.8}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:5;padding:12px}
+#menu .card{max-height:92vh;overflow:auto;background:var(--bg);border-radius:14px;padding:20px;max-width:420px;width:100%;text-align:center}
+#menu h2{margin:0 0 4px;font-size:30px}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.sw{width:32px;height:32px;padding:0;border-radius:6px;border:2px solid #888}
+.sw.on,.eb.on,#mt.on,#gt.on{outline:3px solid #3a86ff}
+#start{font-size:20px;padding:12px 34px;background:#3a86ff;color:#fff;border-color:#3a86ff;margin-top:10px}
+input{font-size:16px;padding:10px;border-radius:8px;border:1px solid #888;width:100%;box-sizing:border-box;margin:5px 0;background:var(--btn);color:var(--fg)}
+#how .card{background:var(--bg);border-radius:14px;padding:20px;max-width:360px;width:100%;text-align:center}
+#how h3{margin:0 0 8px;font-size:22px}
+#how button{margin:4px 2px}
+#wrap{position:relative;display:inline-block;max-width:100%;line-height:0}
+canvas#c{touch-action:none}
+.arr{position:absolute;bottom:14px;width:43px;height:32px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);border-radius:6px;color:rgba(255,255,255,.9);font-size:14px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1;cursor:pointer}
+#how .card{max-width:480px;text-align:left;max-height:88vh;overflow:auto}
+#how h4{margin:12px 0 4px;font-size:15px}#how p,#how li{font-size:13px;margin:3px 0}#how ul{margin:4px 0;padding-left:18px}
+.arr.edit{outline:2px dashed #fff;background:rgba(255,255,255,.5);cursor:move}
+#achm .card,#cred .card,#altm .card,#setm .card,#hwCh .card,#debCh .card,#rivalIntro .card{background:var(--bg);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:88vh;overflow:auto}
+#achm h3,#cred h3,#altm h3,#setm h3,#hwCh h3,#debCh h3,#rivalIntro h3{margin:0 0 6px;text-align:center;font-size:22px}#achm h4{margin:12px 0 4px;font-size:15px}
+.ctl button{touch-action:none}
+
+/* Соревновательный режим: окно настройки и заставка «VS» */
+#pvpm, #pvpIntro { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 12px; }
+#pvpm { z-index: 7; background: rgba(0, 0, 0, .7); }
+#pvpm .card { background: var(--bg); color: var(--fg); border-radius: 14px; padding: 18px; max-width: 440px; width: 100%; max-height: 90vh; overflow: auto; text-align: center; }
+#pvpm h3 { margin: 0 0 6px; font-size: 22px; }
+#pvpm .pvp-sub { font-size: 13px; margin: 4px 0 8px; }
+#pvpm .pvp-rt { font-size: 16px; margin: 6px 0; }
+#pvpm .pvp-hint { font-size: 12px; opacity: .7; margin: 2px 0 6px; }
+#pvpm .pvp-sep { border-top: 1px solid #8886; margin-top: 10px; padding-top: 6px; font-size: 12px; opacity: .7; }
+#pvpm .pvp-code { flex-wrap: nowrap; }
+#pvpm .pvp-code input { text-align: center; letter-spacing: 4px; margin: 0; }
+#pvpm .pvp-main { background: #3a86ff; color: #fff; border-color: #3a86ff; font-weight: bold; font-size: 20px; padding: 11px 34px; }
+#pvpm .pvp-bot { background: linear-gradient(135deg, #ffeb3b, #ff6d00); color: #222; border-color: #ff6d00; font-weight: bold; }
+#pvpm button.on { outline: 3px solid #3a86ff; }
+#pvpm button:disabled, #menu button:disabled { opacity: .5; cursor: not-allowed; }
+#pvpm .pvp-status { min-height: 18px; margin: 8px 0 2px; font-size: 14px; font-weight: bold; }
+#pvpm .pvp-status.err { color: #e63946; }
+
+#pvpIntro { z-index: 8; background: rgba(0, 0, 0, .85); flex-direction: column; color: #fff; text-align: center; }
+#pvpIntro .pvp-it { font-size: 18px; opacity: .85; margin-bottom: 14px; }
+#pvpIntro .pvp-vs { display: flex; align-items: center; justify-content: center; gap: 22px; }
+#pvpIntro .pvp-pl { width: 130px; display: flex; flex-direction: column; align-items: center; animation: pvpIn .6s ease-out both; }
+#pvpIntro .pvp-l { --from: -60px; }
+#pvpIntro .pvp-rr { --from: 60px; }
+#pvpIntro canvas { width: 96px; height: 96px; image-rendering: pixelated; }
+#pvpIntro .pvp-n { font-size: 18px; font-weight: bold; margin-top: 8px; max-width: 130px; overflow-wrap: anywhere; }
+#pvpIntro .pvp-r { font-size: 14px; color: #ffd23f; margin-top: 4px; }
+#pvpIntro .pvp-x { font-size: 34px; font-weight: bold; color: #ff6d00; }
+#pvpIntro .pvp-goal { margin-top: 18px; font-size: 14px; opacity: .9; }
+#pvpIntro .pvp-note { margin-top: 6px; font-size: 13px; opacity: .75; }
+#pvpIntro .pvp-count { margin-top: 14px; font-size: 56px; font-weight: bold; }
+@keyframes pvpIn { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
+
+/* Окно аккаунта */
+#accm { display: none; position: fixed; inset: 0; z-index: 7; background: rgba(0, 0, 0, .7); align-items: center; justify-content: center; padding: 12px; }
+#accm .card { background: var(--bg); color: var(--fg); border-radius: 14px; padding: 18px; max-width: 420px; width: 100%; max-height: 90vh; overflow: auto; text-align: center; }
+#accm h3 { margin: 0 0 6px; font-size: 22px; }
+#accm .acc-note { font-size: 13px; opacity: .8; margin: 6px 0; }
+#accm .acc-sep { border-top: 1px solid #8886; margin-top: 10px; padding-top: 6px; font-size: 12px; opacity: .7; }
+#accm .acc-status { min-height: 18px; margin: 8px 0 2px; font-size: 14px; font-weight: bold; }
+#accm .acc-status.err { color: #e63946; }
+#accm .acc-g { background: #fff; color: #222; border-color: #888; font-weight: bold; }
+#accm .acc-main { background: #3a86ff; color: #fff; border-color: #3a86ff; font-weight: bold; }
+#accm button:disabled { opacity: .5; cursor: not-allowed; }
+#accm .acc-lb { text-align: left; font-size: 14px; margin: 6px 0; padding: 0; list-style: none; }
+#accm .acc-lb li { display: flex; gap: 8px; padding: 4px 6px; border-bottom: 1px solid #8884; }
+#accm .acc-lb li.me { background: rgba(58, 134, 255, .2); font-weight: bold; }
+#accm .acc-lb .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head><body>
+<h1>Shop Simulator</h1>
+<div id="wrap"><canvas id="c" width="900" height="420"></canvas><div class="arr" id="tl" style="left:10px">◀</div><div class="arr" id="tr" style="left:61px">▶</div><div class="arr" id="tj" style="display:none">⤒</div></div>
+<button id="rv" style="display:none;font-size:20px;padding:12px 30px;background:#52b788;color:#fff;border-color:#52b788;margin-top:8px">✨ Возродиться — $500</button><button id="rs" style="display:none;font-size:18px;padding:10px 24px;margin-top:8px;margin-left:6px">🔄 Ресет (R)</button>
+<div class="ctl">
+
+<button data-k="1">🍎1</button><button data-k="2">🥕2</button><button data-k="3">🥛3</button><button data-k="4">🧀4</button><button data-k="5">🗡5</button><button data-k="6">📢6</button><button data-k="7">👟7</button><button data-k="8">⭐8</button><button data-k="9">🏁9</button><button id="be">E</button><button id="bf" style="display:none">🤢 F</button><button id="bx">✖ Отказать</button><button id="bm">☰ Меню</button>
+</div>
+<p>← → / A D — ходить, ↑ / W / Пробел — прыжок. 1–5 — купить (🍎 🥕 🥛 🧀 🗡; в правом магазине дешевле), 6 — реклама, 7 — скорость, 8 — +0.5 звезды, 9 — закончить игру (нужно 5 звёзд и $10000); 6–9 только в правом магазине. Левый магазин: E — продать, Q — отказать (3 отказа = −0.5★). Кликер (розовая комната за казино): прыгай и бей блок снизу, 10 ударов = $1. Дом магии (за кликером): E — случайное зелье за $100, 1 — выбрать эффект за $1000. Казино: 1/2/3 — ставка +10/+100/+1000, 6 — +1, 4 — всё, 5 — сброс, E — крутить. Проигрыш: 0 звёзд.</p>
+<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.0</div><div class="card">
+<h2>Shop Simulator</h2>
+<canvas id="pv" width="96" height="96"></canvas>
+<div><b>Цвет</b></div><div class="row" id="cols"></div>
+<div class="row"><button id="gt"></button></div><div class="row" id="cols2"></div>
+<div><b>Глаза</b></div><div class="row" id="eyes"></div>
+<div class="row"><button id="mt"></button></div>
+<div id="lock" style="color:#e63946;min-height:18px;font-size:13px;font-weight:bold"></div>
+<button id="start">▶ Обычная игра</button>
+<div id="nrec" style="font-size:13px;opacity:.85;margin-top:4px"></div>
+<div class="row"><button id="nm" style="display:none">↻ Обычная игра</button></div>
+<div class="row"><button id="accBtn">👤 Войти в аккаунт</button></div>
+<div class="row"><button id="pvpBtn" style="font-weight:bold">⚔ Соревновательный режим</button></div>
+<div class="row"><button id="altBtn" style="font-weight:bold">🎭 Альтернативные режимы</button></div>
+<div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Справка и сервис</div>
+<div class="row"><button id="achBtn">🏆 Достижения</button></div>
+<div class="row"><button id="setBtn">⚙ Настройки</button></div>
+<div class="row"><button id="howBtn">📖 Как играть</button></div>
+<div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">О проекте</div>
+<div class="row"><button id="credBtn">👥 Над игрой работали</button></div>
+<div class="row"><a id="tgLink" href="https://t.me/Shop_Simulator" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-size:16px;padding:9px 13px;border:1px solid #888;border-radius:8px;background:var(--btn);color:var(--fg);text-decoration:none;cursor:pointer">✈ Телеграм канал</a></div>
+</div></div>
+<div id="how" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
+<h3 style="text-align:center">📖 Как играть</h3>
+<div id="howBody"><h4>🎯 Цель</h4><p>Зарабатывай деньги, доведи магазин до <b>5 звёзд</b>, накопи <b>$10000</b> и нажми <b>9</b> в правом магазине («Закончить игру»). Эти $10000 при этом списываются.</p>
+<h4>🎮 Управление</h4><ul>
+<li><b>Компьютер:</b> ← → или A D — ходить, ↑ / W / Пробел — прыжок.</li>
+<li><b>Телефон:</b> белые стрелки ◀ ▶ на экране — ходить, нажатие на любое другое место экрана — прыжок. Во время ходьбы можно нажимать другие кнопки — игрок не остановится. Размер, прозрачность и положение кнопок, отдельную кнопку прыжка, всплывающие окна у магазинов, и старую графику можно менять в меню «⚙ Настройки».</li>
+<li><b>E</b> — действие (продать, крутить барабан, сварить зелье), <b>Q</b> — отказать покупателю, <b>1–9</b> — покупки и выбор, <b>Esc</b> — меню, <b>R</b> — начать заново после проигрыша, <b>V</b> — возродиться (только в Детском режиме). Все эти действия есть и в виде кнопок под экраном.</li></ul>
+<h4>🛒 Как зарабатывать</h4><ul>
+<li><b>Правый магазин «Покупка»:</b> клавиши 1–5 покупают яблоко, морковку, молоко, сыр и меч. Вне магазина товары можно купить дороже (кроме Hard Mode).</li>
+<li><b>Левый магазин «Продажа»:</b> когда приходит покупатель, смотри его заказ над магазином. Зайди внутрь и нажми <b>E</b>, чтобы продать. Покупатели приходят, только если у тебя есть товар.</li>
+<li>Если покупатель ушёл, не дождавшись, магазин теряет 0,5 звезды. Три отказа (<b>Q</b>) тоже отнимают 0,5 звезды. Остались 0 звёзд — игра проиграна.</li>
+<li>Чем больше звёзд, тем больше чаевых. Звёзды можно купить в правом магазине (<b>8</b>).</li></ul>
+<h4>🏪 Правый магазин</h4><ul><li><b>6</b> — реклама: покупатели приходят чаще. <b>7</b> — скорость игрока. <b>8</b> — +0,5 звезды. <b>9</b> — закончить игру (нужны 5★ и $10000).</li></ul>
+<h4>🎰 Казино (за правым магазином)</h4><ul><li>1 / 2 / 3 — ставка +$10 / +$100 / +$1000, 6 — +$1, 4 — вся сумма, 5 — сброс, <b>E</b> — крутить. Выпадет X-2 (теряешь ставку) или X2 (получаешь ставку). Ставка не больше баланса.</li></ul>
+<h4>🟪 Кликер</h4><ul><li>Прыгай и бей блок снизу: за каждые 10 ударов дают $1.</li></ul>
+<h4>🧙 Дом магии</h4><ul><li><b>E</b> — случайное зелье за $100, <b>1</b> — выбрать любой эффект за $1000. Эффекты действуют 1 минуту: увеличение, уменьшение, скорость, прибыль, анти-прибыль, удача (шансы на хорошее ×2) и неудача (шансы на плохое ×2). Зелье смерти сразу заканчивает игру!</li></ul>
+<h4>💀 Проигрыш</h4><ul><li>Возродиться можно только в Детском режиме (бесплатно): <b>V</b> или кнопка под экраном. В остальных режимах после проигрыша нажми <b>R</b>, чтобы начать заново.</li></ul>
+<h4>🔥 Hard Mode</h4><ul><li>25 минут на прохождение, покупатели ждут 1 секунду, цены выше, возрождения нет. Подробности — в «🎭 Альтернативные режимы». Награда — лицо Демона.</li></ul>
+<h4>🎃 Хеллоуинский режим</h4><ul><li>Вместо денег конфеты, каждую минуту — случайный эффект зелья. Перед стартом выбираешь: без зелья смерти или с ним. Подробности — в «🎭 Альтернативные режимы».</li></ul>
+<h4>🧒 Детский режим</h4><ul><li>Всё стоит 1 деньгу, клиенты ждут вечно, в казино только выигрыш. Подробности — в «🎭 Альтернативные режимы».</li></ul>
+<h4>🌀 Режим с дебафами</h4><ul><li>Перед стартом выбираешь: 3 случайных дебафа каждую минуту или 10 случайных дебафов на всю игру. Нарушишь хоть один — проигрыш без возрождения. Подробности — в «🎭 Альтернативные режимы».</li></ul>
+<h4>🏪 Уничтожь конкурентов</h4><ul><li>Рейтинг магазина вместо звёзд: доведи его от 500 до 0 (портя товар, отказывая клиентам или взорвав магазин за $20000). Подробности — в «🎭 Альтернативные режимы».</li></ul>
+<h4>⚔ Соревновательный режим</h4><ul><li>Задай никнейм и жми «Играть»: игра найдёт другого игрока. Или введи одинаковый код из 5 цифр — вы попадёте в свою комнату. Кто первым купит «Конец игры», тот победил: <b>+5</b> к рейтингу, проигравший получает <b>−5</b> (старт 500, ниже 0 не бывает). Рейтинг хранится на этом устройстве. Если изменение рейтинга выключено у обоих игроков, рейтинг не меняется. Против бота Shopy рейтинг не меняется.</li></ul>
+<h4>🎭 Лица</h4><ul><li>Часть лиц открывается за достижения (кнопка «🏆 Достижения» в меню). Выбранный скин и достижения сохраняются в этом браузере. Градиент открывается за достижение «Спасибо за поддержку» (нужно нажать «✈ Телеграм канал»), а альтернативные режимы — после прохождения обычного режима.</li></ul>
+</div>
+<div style="text-align:center;margin-top:10px"><button id="howX">Закрыть</button></div>
+</div></div>
+<div id="altm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
+<h3>🎭 Альтернативные режимы</h3><div style="text-align:center;font-size:13px;opacity:.8">Выбери режим — начнётся новая игра</div>
+<div class="row"><button id="hm" style="background:#d62828;color:#fff;border-color:#d62828;font-weight:bold">🔥 Hard Mode</button><button id="hi" title="Что меняется в Hard Mode">ℹ</button></div>
+<div id="hinfo" style="display:none;text-align:left;font-size:13px"><b>🔥 Hard Mode — что меняется:</b><div id="hrec" style="margin:4px 0;font-weight:bold"></div><ul id="hinfoL" style="margin:6px 0;padding-left:18px">
+<li>Новая игра, на прохождение только <b>25 минут</b> (время вышло — проигрыш).</li>
+<li>Цены в магазине как «с доставкой» ($8 / $55 / $110 / $550 / $1100 за меч), а доставки нет — товары только в правом магазине.</li>
+<li>Покупатели ждут всего <b>1 секунду</b>. Чаевых нет.</li>
+<li>Скорость стоит в 2 раза дороже. Реклама, звёзды и завершение режима ($10000 и 5 звёзд) — как в обычном режиме.</li>
+<li><b>Один</b> отказ клиенту или один необслуженный клиент — все звёзды пропадают, игра окончена.</li>
+<li>Казино: шанс проиграть в 2 раза больше (X-2 — 2/3, X2 — 1/3).</li>
+<li>Кликер: $1 за 50 ударов вместо 10.</li>
+<li>Дом магии: случайное зелье стоит $1000, выбрать зелье нельзя. Шанс смерти ×3, уменьшения и анти-прибыли ×2.</li>
+<li>Возродиться нельзя — после смерти всё сначала.</li>
+<li>Награда: лицо <b style="color:#ff2a2a">Демона</b>.</li></ul></div>
+<div class="row"><button id="hwBtn" style="background:#7b2fd0;color:#fff;border-color:#7b2fd0;font-weight:bold">🎃 Хеллоуинский режим</button><button id="hwInfoBtn" title="Что меняется в Хеллоуинском режиме">ℹ</button></div>
+<div id="hwInfo" style="display:none;text-align:left;font-size:13px"><b style="color:#b46bff">🎃 Хеллоуинский режим — что меняется:</b><div id="wrec" style="margin:4px 0;font-weight:bold"></div><ul id="hwInfoL" style="margin:6px 0;padding-left:18px">
+<li>Вместо денег — <b>конфеты 🍬</b>. Цены и цель те же, что в обычном режиме.</li>
+<li>Перед стартом выбираешь: <b>без зелья смерти</b> или <b>с зельем смерти</b> (оно может выпасть случайно).</li>
+<li>Каждую минуту ты получаешь <b>случайный эффект зелья</b> (зелье смерти — только если выбран вариант «с зельем смерти»).</li>
+<li>В доме магии можно ускорять получение эффектов: ур.1 — 30 с, ур.2 — 15 с, ур.3 — 10 с, ур.4 — 5 с, ур.5 — 1 с (клавиша 2).</li>
+<li>Случайное зелье купить нельзя — только выбрать определённое за 100 конфет (клавиша 1).</li>
+<li>Награды: достижения «Хеллоуинский режим» (лицо Волшебник) и «Настоящая ведьма» — пройти с зельем смерти (лицо Ведьма).</li></ul></div>
+<div class="row"><button id="kidBtn" style="background:#4fc3f7;color:#00334d;border-color:#4fc3f7;font-weight:bold">🧒 Детский режим</button><button id="kidInfoBtn" title="Что меняется в Детском режиме">ℹ</button></div>
+<div id="kidInfo" style="display:none;text-align:left;font-size:13px"><b style="color:#2a9fd8">🧒 Детский режим — что меняется:</b><div id="krec" style="margin:4px 0;font-weight:bold"></div><ul id="kidInfoL" style="margin:6px 0;padding-left:18px">
+<li>Сразу есть все <b>5 звёзд</b>, скорость и реклама на максимальном уровне.</li>
+<li>Всё, кроме завершения режима, стоит <b>1 деньгу</b>. Завершение — как в обычном режиме ($10000 и 5 звёзд).</li>
+<li>Клиенты ждут вечно, отказывать можно сколько угодно — звёзды не снимаются.</li>
+<li>Казино: можно только выиграть. Кликер: $1 за 1 удар.</li>
+<li>Дом магии: случайные зелья только хорошие.</li>
+<li>Возрождение после смерти бесплатное.</li>
+<li>Награды: достижения «Детский режим» (лицо Младенец) и «Даже тут ты умер» (лицо Грустный).</li></ul></div>
+<div class="row"><button id="debBtn" style="background:#0d9488;color:#fff;border-color:#0d9488;font-weight:bold">🌀 Режим с дебафами</button><button id="debInfoBtn" title="Что меняется в режиме с дебафами">ℹ</button></div>
+<div id="debInfo" style="display:none;text-align:left;font-size:13px"><b style="color:#14b8a6">🌀 Режим с дебафами — что меняется:</b><div id="drec" style="margin:4px 0;font-weight:bold"></div><div id="erec" style="margin:4px 0;font-weight:bold"></div><ul id="debInfoL" style="margin:6px 0;padding-left:18px">
+<li>Перед стартом выбираешь: <b>3 случайных дебафа каждую минуту</b> (с самого начала игры) или <b>10 случайных дебафов на всю игру</b>.</li>
+<li>Дебафы в наборе не повторяются. Нарушил хотя бы один — <b>игра проиграна</b>, возрождения нет.</li>
+<li>Дебаф «❓ Неизвестный» скрывает своё правило: это может быть любой другой дебаф. Когда он закончится (или игра закончится), ты узнаешь, какой именно.</li>
+<li>Казино, кликер и дом магии тоже считаются магазинами (для дебафа «Боязнь магазинов»).</li>
+<li>Цель и цены как в обычном режиме.</li>
+<li>Награды: «Режим с дебафами с разнообразием» (3 в минуту, лицо Слеер) и «Режим с дебафами в 10'ти кратном размере» (10 на всю игру, лицо Череп).</li></ul>
+<b>Все дебафы:</b><ol id="debAll" style="margin:4px 0;padding-left:22px;font-size:12px"></ol></div>
+<div class="row"><button id="rivalBtn" style="background:#b45309;color:#fff;border-color:#b45309;font-weight:bold">🏪 Уничтожь конкурентов</button><button id="rivalInfoBtn" title="Что меняется в режиме «Уничтожь конкурентов»">ℹ</button></div>
+<div id="rivalInfo" style="display:none;text-align:left;font-size:13px"><b style="color:#d97706">🏪 Уничтожь конкурентов — что меняется:</b><div id="rrec" style="margin:4px 0;font-weight:bold"></div><ul id="rivalInfoL" style="margin:6px 0;padding-left:18px">
+<li>По сюжету владелец соседнего магазина (для тебя он конкурент) уезжает и просит тебя поработать в его магазине. А ты решил его обанкротить!</li>
+<li>Вместо звёзд — <b>рейтинг магазина</b> (0–1000), старт — 500. Рейтинг <b>0</b> — ты выиграл, <b>1000</b> — проиграл.</li>
+<li>Рейтинг сам растёт на <b>1 каждую секунду</b>, а обычные продажи его не меняют.</li>
+<li>В правом магазине клавиша <b>8</b> включает режим порчи: клавишами 1–5 можно испортить купленный товар за 25% его цены. Испорченный товар продаётся клавишей <b>F</b> за 50% цены, но рейтинг падает (яблоко −1, морковка −5, молоко −10, сыр −25, меч −50).</li>
+<li>Отказ клиенту — рейтинг −1, необслуженный клиент — рейтинг −25.</li>
+<li>За $20000 можно купить <b>бомбу</b> (клавиша 9 в правом магазине) и взорвать магазин — режим пройден.</li>
+<li>Звёзды и обычное завершение режима недоступны. Возрождения нет.</li>
+<li>Награды: пять достижений за разные способы закончить режим (кнопка «🏆 Достижения»).</li></ul></div>
+<div style="text-align:center;margin-top:8px"><button id="altX">Закрыть</button></div>
+</div></div>
+<div id="hwCh" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center"><h3>🎃 Хеллоуинский режим</h3><div style="font-size:13px;opacity:.8">Выбери вариант:</div>
+<div class="row"><button id="hwNo" style="background:#7b2fd0;color:#fff;border-color:#7b2fd0;font-weight:bold">Без зелья смерти</button></div>
+<div class="row"><button id="hwYes" style="background:#3a1a66;color:#fff;border-color:#3a1a66;font-weight:bold">С зельем смерти ☠</button></div>
+<button id="hwChX">Назад</button></div></div>
+<div id="debCh" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center"><h3>🌀 Режим с дебафами</h3><div style="font-size:13px;opacity:.8">Выбери вариант:</div>
+<div class="row"><button id="debBtn1" style="background:#0d9488;color:#fff;border-color:#0d9488;font-weight:bold">🕐 3 случайных дебафа каждую минуту</button></div>
+<div class="row"><button id="debBtn2" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:bold">🔟 10 случайных дебафов на всю игру</button></div>
+<button id="debChX">Назад</button></div></div>
+<div id="setm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center"><h3>⚙ Настройки</h3>
+<div class="row"><button id="ctlBtn">🎮 Изменить движение</button></div>
+<div class="row"><button id="popBtn"></button></div>
+<div class="row"><button id="nickBtn"></button></div>
+<div class="row"><button id="setG"></button></div>
+<button id="setX">Закрыть</button></div></div>
+<div id="rivalIntro" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center"><h3>🏪 Уничтожь конкурентов</h3>
+<p style="text-align:left;font-size:14px">Владелец магазина напротив — твой главный конкурент — уезжает по делам и просит тебя присмотреть за его магазином, пока его нет.</p>
+<p style="text-align:left;font-size:14px">Он доверяет тебе, а зря: ты решил воспользоваться шансом и <b>обанкротить</b> его бизнес. Рейтинг магазина сейчас <b>500</b> из 1000. Доведи его до <b>0</b> — и конкурент разорён. Но если рейтинг дойдёт до <b>1000</b>, ты слишком хорошо работал, и магазин процветает.</p>
+<div class="row"><button id="rivalGo" style="background:#b45309;color:#fff;border-color:#b45309;font-weight:bold;font-size:18px;padding:10px 24px">Приступить к работе</button></div>
+<button id="rivalX">Назад</button></div></div>
+<div id="achBar" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%) translateY(-20px);opacity:0;transition:opacity .35s,transform .35s;z-index:9;background:rgba(0,0,0,.9);color:#fff;padding:8px 14px;border-radius:12px;gap:10px;align-items:center;max-width:94vw;box-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none"></div>
+<div id="achm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
+<h3>🏆 Достижения</h3><div id="achCnt" style="text-align:center;font-size:13px;opacity:.8"></div>
+<div id="achList"></div>
+<div style="text-align:center;margin-top:10px"><button id="achX">Закрыть</button></div>
+</div></div>
+<div id="cred" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center">
+<h3>👥 Над игрой работали</h3>
+<p style="font-size:16px;margin:12px 0"><b>Создатель:</b> KpunepTV55555</p>
+<p style="font-size:16px;margin:12px 0"><b>Бета-тестеры:</b> 22GD, TonVon</p>
+<p style="font-size:16px;margin:12px 0"><b>Помогали с лицами:</b> 22GD (22GD), kofoch (Слеер)</p>
+<button id="credX">Закрыть</button>
+</div></div>
+<div id="ctlBar" style="display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.85);color:#fff;padding:8px 12px;border-radius:12px;font-size:13px;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw">
+<label style="display:flex;align-items:center;gap:6px"><span>Размер ◀ ▶</span><input id="ctlR" type="range" min="0.5" max="3" step="0.1" value="1" style="width:100px;margin:0"><b id="ctlLab" style="min-width:34px;text-align:right">×1.0</b></label><label style="display:flex;align-items:center;gap:6px"><span>Прозрачность ◀ ▶</span><input id="ctlT" type="range" min="0" max="100" step="5" value="0" style="width:100px;margin:0"><b id="ctlTL" style="min-width:34px;text-align:right">0%</b></label><label style="display:flex;align-items:center;gap:6px"><span>Размер прыжка</span><input id="ctlRJ" type="range" min="0.5" max="3" step="0.1" value="1" style="width:100px;margin:0"><b id="ctlLabJ" style="min-width:34px;text-align:right">×1.0</b></label><label style="display:flex;align-items:center;gap:6px"><span>Прозрачность прыжка</span><input id="ctlTJ" type="range" min="0" max="100" step="5" value="0" style="width:100px;margin:0"><b id="ctlTLJ" style="min-width:34px;text-align:right">0%</b></label>
+<button id="ctlJ">Прыжок: весь экран</button><button id="ctlReset">↺ По умолчанию</button><button id="ctlOk" style="background:#3a86ff;color:#fff;border-color:#3a86ff">✔ Готово</button>
+<div style="width:100%;text-align:center;opacity:.8">Перетащи кнопки в нужное место</div></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/*
+ * ВСТАВЬ СВОЙ КОНФИГ FIREBASE В ЭТОТ БЛОК (остальной код трогать не нужно).
+ * Конфиг Firebase для аккаунтов (Authentication + Cloud Firestore).
+ *
+ * Как получить значения:
+ *   console.firebase.google.com → твой проект → ⚙ Project settings →
+ *   Your apps → Web app (</>) → SDK setup and configuration → Config.
+ *
+ * Эти ключи публичные: их можно хранить в репозитории. Данные защищают
+ * правила Firestore (файл firestore.rules в корне проекта).
+ * Пока здесь стоят заглушки, игра работает без аккаунтов (как гость).
+ */
+window.FIREBASE_CONFIG = {
+  apiKey: 'ВСТАВЬ_СЮДА',
+  authDomain: 'ВСТАВЬ_СЮДА.firebaseapp.com',
+  projectId: 'ВСТАВЬ_СЮДА',
+  storageBucket: 'ВСТАВЬ_СЮДА.appspot.com',
+  messagingSenderId: 'ВСТАВЬ_СЮДА',
+  appId: 'ВСТАВЬ_СЮДА'
+};
+</script>
+<script>
+/*
+ * Аккаунты (Firebase Authentication + Cloud Firestore).
+ *
+ * Профиль игрока лежит в документе users/{uid}:
+ *   { nick, rating, rateOn, achievements[], skin{c,e,m,g}, createdAt, updatedAt }
+ * Гость играет как раньше (localStorage). После входа профиль с сервера
+ * заменяет локальный рейтинг / ник / скин, достижения объединяются.
+ *
+ * Подключается ДО multiplayer.js и game.js, отдаёт window.ACC.
+ * Если Firebase не настроен (js/firebase-config.js) или SDK не загрузился,
+ * игра работает без аккаунтов.
+ */
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const cfg = window.FIREBASE_CONFIG;
+  const configured = !!(cfg && cfg.apiKey && cfg.projectId && !/ВСТАВЬ/i.test(cfg.apiKey + cfg.projectId));
+  const hasSdk = typeof firebase !== 'undefined' && !!firebase.firestore && !!firebase.auth;
+  const enabled = configured && hasSdk;
+
+  let auth = null, db = null, user = null, ref = null;
+  let resolved = false;            // известно ли состояние входа
+  let queue = [];                  // изменения рейтинга до готовности входа
+  let chain = Promise.resolve();   // записи идут по очереди
+  let remoteAch = new Set();       // достижения, которые уже лежат на сервере
+  let lastSkin = '';
+  const timers = {};
+
+  const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+  const later = (key, fn, ms) => { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); };
+  const PVP_ = () => window.PVP;
+
+  /* ---------- окно аккаунта ---------- */
+  const modal = document.createElement('div');
+  modal.id = 'accm';
+  modal.innerHTML =
+    '<div class="card">' +
+    '<h3>👤 Аккаунт</h3>' +
+    '<div id="accOff" class="acc-note" style="display:none"></div>' +
+    '<div id="accOut" style="display:none">' +
+    '<p class="acc-note">Войди, чтобы рейтинг, достижения и скин сохранялись в облаке и были на всех устройствах.</p>' +
+    '<div class="row"><button id="accGoogle" class="acc-g">Войти через Google</button></div>' +
+    '<div class="acc-sep">или почта и пароль</div>' +
+    '<input id="accEmail" type="email" placeholder="Почта" autocomplete="email">' +
+    '<input id="accPass" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password">' +
+    '<div class="row"><button id="accIn" class="acc-main">Войти</button><button id="accReg">Регистрация</button></div>' +
+    '<div class="row"><button id="accReset">Забыл пароль</button></div>' +
+    '</div>' +
+    '<div id="accIn_" style="display:none">' +
+    '<p class="acc-note">Ты вошёл: <b id="accWho"></b></p>' +
+    '<div class="acc-note">🏆 Рейтинг: <b id="accRt">500</b></div>' +
+    '<div class="acc-sep">Таблица лидеров</div>' +
+    '<ol id="accLb" class="acc-lb"></ol>' +
+    '<div class="row"><button id="accOutBtn">Выйти</button></div>' +
+    '</div>' +
+    '<div id="accStatus" class="acc-status"></div>' +
+    '<button id="accClose">Закрыть</button>' +
+    '</div>';
+  document.body.appendChild(modal);
+
+  function status(text, err) {
+    const el = $('accStatus');
+    el.textContent = text || '';
+    el.className = 'acc-status' + (err ? ' err' : '');
+  }
+  function errText(e) {
+    const c = (e && e.code) || '';
+    const map = {
+      'auth/invalid-email': 'Некорректная почта.',
+      'auth/user-not-found': 'Такого аккаунта нет.',
+      'auth/wrong-password': 'Неверный пароль.',
+      'auth/invalid-credential': 'Неверная почта или пароль.',
+      'auth/email-already-in-use': 'Эта почта уже зарегистрирована.',
+      'auth/weak-password': 'Слишком короткий пароль (минимум 6 символов).',
+      'auth/missing-password': 'Введи пароль.',
+      'auth/popup-closed-by-user': 'Окно входа закрыто.',
+      'auth/cancelled-popup-request': 'Окно входа закрыто.',
+      'auth/popup-blocked': 'Браузер заблокировал всплывающее окно.',
+      'auth/network-request-failed': 'Нет соединения с интернетом.',
+      'auth/too-many-requests': 'Слишком много попыток. Подожди немного.',
+      'auth/unauthorized-domain': 'Этот домен не добавлен в Authentication → Settings → Authorized domains.',
+      'auth/operation-not-allowed': 'Этот способ входа не включён в консоли Firebase.',
+      'permission-denied': 'Правила Firestore отклонили запись. Проверь firestore.rules.',
+      'unavailable': 'Firestore недоступен. Проверь интернет.',
+      'not-found': 'База данных не создана: Firebase Console → Firestore Database → Create database.',
+      'failed-precondition': 'Firestore ещё не готов или не создан. Создай базу в консоли Firebase.'
+    };
+    return map[c] || ('Ошибка: ' + (e && (e.message || e.code) || 'неизвестно'));
+  }
+
+  function profile() { return (PVP_() && PVP_().profile) || { rating: 500, nick: '', ratingOn: true }; }
+
+  function render() {
+    const btn = $('accBtn');
+    const off = $('accOff');
+    $('accOut').style.display = 'none';
+    $('accIn_').style.display = 'none';
+    off.style.display = 'none';
+    if (!enabled) {
+      off.style.display = 'block';
+      off.textContent = configured
+        ? 'Не удалось загрузить Firebase SDK (нет интернета или заблокирован CDN). Игра работает как гость.'
+        : 'Аккаунты не настроены: заполни js/firebase-config.js (см. README). Пока игра работает как гость.';
+      if (btn) btn.textContent = '👤 Аккаунт (недоступен)';
+      return;
+    }
+    if (user) {
+      $('accIn_').style.display = 'block';
+      const nick = profile().nick || user.displayName || user.email || 'Игрок';
+      $('accWho').textContent = nick + (user.email ? ' (' + user.email + ')' : '');
+      $('accRt').textContent = String(profile().rating);
+      if (btn) btn.textContent = '👤 ' + nick;
+    } else {
+      $('accOut').style.display = 'block';
+      if (btn) btn.textContent = '👤 Войти в аккаунт';
+    }
+  }
+
+  function loadLeaderboard() {
+    const ol = $('accLb');
+    ol.innerHTML = '';
+    if (!enabled || !user) return;
+    db.collection('users').orderBy('rating', 'desc').limit(10).get().then(snap => {
+      ol.innerHTML = '';
+      let i = 0;
+      snap.forEach(d => {
+        const v = d.data();
+        const li = document.createElement('li');
+        if (user && d.id === user.uid) li.className = 'me';
+        const a = document.createElement('span'); a.textContent = String(++i) + '.';
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = String(v.nick || 'Игрок');
+        const r = document.createElement('span'); r.textContent = '🏆 ' + v.rating;
+        li.append(a, n, r);
+        ol.appendChild(li);
+      });
+      if (!i) ol.textContent = 'Пока пусто.';
+    }).catch(e => status(errText(e), true));
+  }
+
+  function open() {
+    render();
+    status('');
+    modal.style.display = 'flex';
+    loadLeaderboard();
+  }
+  function close() { modal.style.display = 'none'; }
+
+  /* ---------- профиль ---------- */
+  const skinObj = () => ({ c: skin.c, e: skin.e, m: !!skin.m, g: skin.g || null });
+  const validAch = ids => ids.filter(id => ACHS.some(a => a.id === id));
+  const cleanNick = n => String(n || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+
+  /** Возвращает true, если профиль только что создан (перенос локальных данных). */
+  async function loadProfile(u) {
+    const snap = await ref.get();
+    const p = profile();
+    if (!snap.exists) {
+      const nick = cleanNick(p.nick || u.displayName) || ('Игрок' + (100 + Math.floor(Math.random() * 900)));
+      const data = {
+        nick, rating: Math.max(0, Math.min(1500, p.rating)), rateOn: !!p.ratingOn,
+        achievements: validAch(Array.from(ach)), skin: skinObj(),
+        createdAt: TS(), updatedAt: TS()
+      };
+      await ref.set(data);
+      remoteAch = new Set(data.achievements);
+      lastSkin = JSON.stringify(data.skin);
+      PVP_().applyRemote({ nick, rating: data.rating, ratingOn: data.rateOn });
+      return true;
+    }
+    const d = snap.data();
+    // достижения: объединяем, лишние локальные отправятся на сервер
+    remoteAch = new Set(validAch(Array.isArray(d.achievements) ? d.achievements : []));
+    remoteAch.forEach(id => ach.add(id));
+    saveAch();
+    // рейтинг, ник, настройка рейтинга и скин: сервер главнее
+    PVP_().applyRemote({ nick: cleanNick(d.nick), rating: Number.isInteger(d.rating) ? d.rating : 500, ratingOn: d.rateOn !== false });
+    if (d.skin) { applySkin(d.skin); lastSkin = JSON.stringify(skinObj()); }
+    menuRender();
+    return false;
+  }
+
+  function enqueue(fn) {
+    chain = chain.then(fn).catch(e => { console.warn('[ACC]', e); status(errText(e), true); });
+    return chain;
+  }
+  const patch = fields => enqueue(() => ref.update(Object.assign({}, fields, { updatedAt: TS() })));
+
+  /** Изменение рейтинга на сервере (транзакция, не ниже 0, ±5 за запись). */
+  function applyDelta(delta) {
+    return enqueue(async () => {
+      const nr = await db.runTransaction(async tx => {
+        const s = await tx.get(ref);
+        const cur = s.exists && Number.isInteger(s.data().rating) ? s.data().rating : 500;
+        const next = Math.max(0, cur + delta);
+        tx.update(ref, { rating: next, updatedAt: TS() });
+        return next;
+      });
+      PVP_().applyRemote({ rating: nr });
+      render();
+    });
+  }
+
+  function localReset() {
+    try { ['shopwon', 'shophard'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+    ach.clear();
+    saveAch();
+    remoteAch = new Set();
+    PVP_().applyRemote({ rating: 500, nick: '', ratingOn: true });
+    applySkin(null);
+    lastSkin = '';
+    menuRender();
+  }
+
+  /* ---------- публичный API для игры ---------- */
+  window.ACC = {
+    get enabled() { return enabled; },
+    get user() { return user; },
+    open,
+    /** Рейтинг изменился на delta (из multiplayer.js). */
+    rating(delta) {
+      if (!enabled || !delta) return;
+      if (!resolved) { queue.push(delta); return; }
+      if (user && ref) applyDelta(delta);
+    },
+    nick(n) {
+      if (!user || !ref) return;
+      const v = cleanNick(n);
+      if (v) later('nick', () => patch({ nick: v }).then(render), 600);
+    },
+    rateOn(v) { if (user && ref) later('rate', () => patch({ rateOn: !!v }), 600); },
+    ach() {
+      if (!user || !ref) return;
+      later('ach', () => {
+        const ids = validAch(Array.from(ach)).filter(id => !remoteAch.has(id));
+        if (!ids.length) return;
+        enqueue(() => ref.update({ achievements: firebase.firestore.FieldValue.arrayUnion(...ids), updatedAt: TS() })
+          .then(() => ids.forEach(id => remoteAch.add(id))));
+      }, 1200);
+    },
+    skin() {
+      if (!user || !ref) return;
+      later('skin', () => {
+        const s = skinObj(), j = JSON.stringify(s);
+        if (j !== lastSkin) enqueue(() => ref.update({ skin: s, updatedAt: TS() }).then(() => { lastSkin = j; }));
+      }, 1500);
+    }
+  };
+
+  /* ---------- Firebase и события интерфейса ---------- */
+  const accBtn = $('accBtn');
+  if (accBtn) accBtn.onclick = open;
+  $('accClose').onclick = close;
+  render();
+
+  if (enabled) {
+    try {
+      firebase.initializeApp(cfg);
+      auth = firebase.auth();
+      auth.languageCode = 'ru';
+      db = firebase.firestore();
+    } catch (e) {
+      console.warn('[ACC] init failed', e);
+    }
+  }
+
+  if (enabled && auth) {
+    auth.onAuthStateChanged(async u => {
+      user = u || null;
+      let created = false;
+      if (user) {
+        ref = db.collection('users').doc(user.uid);
+        try { created = await loadProfile(user); } catch (e) { status(errText(e), true); }
+      } else {
+        ref = null;
+      }
+      const q = queue; queue = []; resolved = true;
+      // отложенные изменения (штраф за закрытую вкладку): только для уже существующего профиля
+      if (user && ref && !created) q.forEach(d => applyDelta(d));
+      render();
+      if (modal.style.display === 'flex') { loadLeaderboard(); if (user) status(''); }
+    });
+
+    const emailPass = () => ({ e: $('accEmail').value.trim(), p: $('accPass').value });
+    const run = async (fn, okText) => {
+      status('…');
+      try { await fn(); status(okText || ''); } catch (e) { status(errText(e), true); }
+    };
+    $('accGoogle').onclick = () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+    $('accIn').onclick = () => { const v = emailPass(); run(() => auth.signInWithEmailAndPassword(v.e, v.p)); };
+    $('accReg').onclick = () => { const v = emailPass(); run(() => auth.createUserWithEmailAndPassword(v.e, v.p)); };
+    $('accReset').onclick = () => {
+      const v = emailPass();
+      if (!v.e) { status('Введи почту, на неё придёт письмо.', true); return; }
+      run(() => auth.sendPasswordResetEmail(v.e), 'Письмо для сброса пароля отправлено.');
+    };
+    $('accOutBtn').onclick = async () => {
+      if (!confirm('Выйти? Данные на этом устройстве будут сброшены — они сохранены в аккаунте.')) return;
+      await auth.signOut();
+      user = null; ref = null;
+      localReset();
+      render();
+      loadLeaderboard();
+    };
+  }
+
+  // Клавиши внутри окна не должны доходить до игры.
+  ['keydown', 'keyup'].forEach(ev => modal.addEventListener(ev, e => {
+    e.stopPropagation();
+    if (ev === 'keydown') {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'Enter' && enabled && !user && (e.target.id === 'accEmail' || e.target.id === 'accPass')) $('accIn').click();
+    }
+  }));
+})();
+</script>
+<script>
+/*
+ * Shopy — бот для соревновательного режима Shop Simulator.
+ *
+ * Чистая логика без DOM: все константы игры приходят через cfg
+ * (см. botConfig() в multiplayer.js), поэтому бота можно гонять в Node:
+ *   node test/bot-sim.js
+ *
+ * Бот играет как обычный игрок: ходит между магазинами, покупает товар,
+ * улучшает рекламу / скорость / звёзды, продаёт покупателям и в конце
+ * покупает «Конец игры». Сложность настраивается через DEFAULTS ниже.
+ */
+(function (root) {
+  'use strict';
+
+  /** Настройки поведения. Больше задержки / меньше carryMax = бот слабее. */
+  const DEFAULTS = {
+    reactMin: 0.9,      // с: минимальная задержка перед обслуживанием клиента
+    reactMax: 1.9,      // с: максимальная задержка
+    thinkMin: 0.8,      // с: пауза после входа в магазин покупки
+    thinkMax: 1.6,
+    buyPause: 0.55,     // с между двумя покупками
+    carryMax: 6,        // сколько единиц товара бот держит на складе
+    restockAt: 0,       // идти за товаром, когда на складе <= этого числа
+    stockShare: 1,      // какую долю денег бот готов вложить в товар
+    upgradeMargin: 4,   // улучшение покупается, когда денег >= цена * это число
+    speedFactor: 0.85,  // множитель скорости ходьбы (1 = как у игрока)
+    hopChance: 0.25,    // шанс в секунду «подпрыгнуть» при ходьбе (для вида)
+    plan: null,         // свой порядок улучшений (см. PLAN)
+    onWin: null         // колбэк: бот купил «Конец игры»
+  };
+
+  /** Порядок улучшений: star — +0.5★, ad — реклама, spd — скорость. */
+  const PLAN = [
+    'star', 'ad', 'ad', 'star', 'spd', 'ad', 'star', 'ad', 'star', 'spd',
+    'ad', 'star', 'ad', 'star', 'spd', 'ad', 'star', 'ad', 'star'
+  ];
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  class ShopyBot {
+    /**
+     * @param {object} cfg  константы игры: items, GAP, ADS, SPD, SP, TIPS,
+     *                      GOAL, PAT, G, ROOF, L, R, startX
+     * @param {object} [opts] переопределение DEFAULTS
+     */
+    constructor(cfg, opts) {
+      this.c = cfg;
+      this.o = Object.assign({}, DEFAULTS, opts || {});
+      this.plan = this.o.plan || PLAN;
+      this.name = 'Shopy';
+
+      this.x = cfg.startX;
+      this.y = cfg.G - 28;
+      this.vy = 0;
+
+      this.money = 10;
+      this.inv = [0, 0, 0, 0, 0];
+      this.ad = 0;
+      this.spd = 0;
+      this.stars = 1;
+      this.sales = 0;
+      this.cust = null;
+      this.wait = cfg.GAP[0];
+
+      this.mode = 'toR';   // toR → shop → toL → serve → toR …
+      this.pause = 0;
+      this.react = -1;
+      this.step = 0;
+      this.tier = null;
+      this.time = 0;
+      this.done = false;
+    }
+
+    /* ---------- публичный API ---------- */
+
+    update(dt) {
+      while (dt > 0 && !this.done) {
+        const h = Math.min(dt, 0.05);
+        this._tick(h);
+        dt -= h;
+      }
+    }
+
+    /* ---------- внутренняя логика ---------- */
+
+    _stock() { return this.inv.reduce((a, b) => a + b, 0); }
+
+    _targetL() { return this.c.L.x + this.c.L.w / 2 - 14; }
+    _targetR() { return this.c.R.x + this.c.R.w / 2 - 14; }
+
+    _tick(dt) {
+      this.time += dt;
+      this._customers(dt);
+      this._body(dt);
+      switch (this.mode) {
+        case 'toR':
+          if (this._walk(this._targetR(), dt)) {
+            this.mode = 'shop';
+            this.tier = null;
+            this.pause = rand(this.o.thinkMin, this.o.thinkMax);
+          }
+          break;
+        case 'shop':
+          this.pause -= dt;
+          if (this.pause <= 0) {
+            if (this._buyStep()) this.pause = this.o.buyPause;
+            else this.mode = 'toL';
+          }
+          break;
+        case 'toL':
+          if (this._walk(this._targetL(), dt)) { this.mode = 'serve'; this.react = -1; }
+          break;
+        case 'serve':
+          this._serve(dt);
+          break;
+      }
+    }
+
+    /** Покупатели работают так же, как у игрока. */
+    _customers(dt) {
+      const c = this.c;
+      if (this.cust) {
+        this.cust.t -= dt;
+        if (this.cust.t <= 0) {            // не дождался — минус пол-звезды
+          this.cust = null;
+          this.wait = c.GAP[this.ad];
+          this.stars = Math.max(0.5, this.stars - 0.5); // бот не вылетает с 0★
+        }
+      } else if (this._stock() > 0) {
+        this.wait -= dt;
+        if (this.wait <= 0) {
+          const own = [];
+          this.inv.forEach((n, i) => { if (n > 0) own.push(i); });
+          this.cust = { i: own[Math.floor(Math.random() * own.length)], t: c.PAT };
+        }
+      }
+    }
+
+    _body(dt) {
+      const ground = this.c.G - 28, f = dt * 60;
+      if (this.y < ground || this.vy < 0) {
+        this.vy += 0.55 * f;
+        this.y += this.vy * f;
+        if (this.y >= ground) { this.y = ground; this.vy = 0; }
+      }
+    }
+
+    _walk(tx, dt) {
+      const sp = (4 + this.spd * 0.75) * 60 * this.o.speedFactor;
+      const dx = tx - this.x, st = sp * dt;
+      if (Math.abs(dx) <= st) { this.x = tx; return true; }
+      this.x += Math.sign(dx) * st;
+      if (this.y >= this.c.G - 28 && Math.random() < this.o.hopChance * dt) this.vy = -9.5;
+      return false;
+    }
+
+    _serve(dt) {
+      if (this.cust) {
+        if (this.react < 0) this.react = rand(this.o.reactMin, this.o.reactMax);
+        this.react -= dt;
+        if (this.react <= 0) { this._sell(); this.react = -1; }
+        return;
+      }
+      this.react = -1;
+      if (this._wantsShop()) this.mode = 'toR';
+    }
+
+    _sell() {
+      const c = this.c, i = this.cust.i, it = c.items[i];
+      if (this.inv[i] > 0) {
+        this.inv[i]--;
+        const t = c.TIPS[Math.round(this.stars * 2)] || [0, 0];
+        const pct = t[0] + Math.random() * (t[1] - t[0]);
+        this.money += it.sell + Math.round(it.sell * pct / 100);
+        this.sales++;
+      }
+      this.cust = null;
+      this.wait = c.GAP[this.ad];
+    }
+
+    _cost(kind) {
+      const c = this.c;
+      if (kind === 'star') return this.stars >= 5 ? null : c.SP[Math.round(this.stars * 2) + 1];
+      if (kind === 'ad') return this.ad >= c.ADS.length ? null : c.ADS[this.ad];
+      if (kind === 'spd') return this.spd >= c.SPD.length ? null : c.SPD[this.spd];
+      return null;
+    }
+
+    _canEnd() { return this.stars >= 5 && this.money >= this.c.GOAL; }
+
+    /** Следующее запланированное улучшение, если на него хватает денег. */
+    _planAction() {
+      for (;;) {
+        const kind = this.plan[this.step];
+        if (!kind) return null;
+        const cost = this._cost(kind);
+        if (cost == null) { this.step++; continue; }  // уже максимум — пропускаем
+        const reserve = this._stock() >= 2 ? 0 : 15;  // не остаться без денег на товар
+        return this.money >= cost * this.o.upgradeMargin + reserve ? { kind, cost } : null;
+      }
+    }
+
+    _wantsShop() {
+      if (this._canEnd() || this._planAction()) return true;
+      return this._stock() <= this.o.restockAt && this.money >= this.c.items[0].buy;
+    }
+
+    /** Одно действие в магазине. false — больше покупать нечего. */
+    _buyStep() {
+      const c = this.c;
+      if (this._canEnd()) {
+        this.money -= c.GOAL;
+        this.done = true;
+        if (this.o.onWin) this.o.onWin();
+        return true;
+      }
+      const up = this._planAction();
+      if (up) {
+        this.money -= up.cost;
+        if (up.kind === 'star') this.stars += 0.5;
+        else if (up.kind === 'ad') { this.ad++; this.wait = c.GAP[this.ad]; }
+        else this.spd++;
+        this.step++;
+        return true;
+      }
+      if (this.o.carryMax - this._stock() > 0) {
+        const budget = this.money * this.o.stockShare;
+        let best = -1;
+        for (let i = c.items.length - 1; i >= 0; i--) {
+          if (c.items[i].buy <= budget) { best = i; break; }
+        }
+        // за один заход не размениваемся на дешёвый товар, когда можно взять дорогой
+        if (this.tier == null) this.tier = best;
+        if (best >= 0 && best >= this.tier) {
+          this.money -= c.items[best].buy;
+          this.inv[best]++;
+          return true;
+        }
+      }
+      return false;
+    }
+  }
+
+  ShopyBot.DEFAULTS = DEFAULTS;
+  ShopyBot.PLAN = PLAN;
+  root.ShopyBot = ShopyBot;
+  if (typeof module !== 'undefined' && module.exports) module.exports = ShopyBot;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/*
+ * Соревновательный режим Shop Simulator (PeerJS, P2P).
+ *
+ * Подключается ДО game.js и отдаёт игре объект window.PVP — набор хуков,
+ * которые вызываются из game.js (reset, lose, act, draw, menuShow, restart).
+ * Весь код обёрнут в IIFE: глобальные переменные игры (money, stars, over,
+ * p, skin, …) используются только внутри функций, в момент вызова.
+ *
+ * Как это работает
+ *  • Каждый игрок играет в своём магазине (одинаковые условия), а положение,
+ *    звёзды и деньги соперника приходят по WebRTC и рисуются в том же мире.
+ *  • Игрок, который покупает «Конец игры», сообщает об этом хосту матча;
+ *    хост (тот, кто первым занял лобби) решает, кто был первым.
+ *  • Поиск соперника без собственного сервера: лобби-слоты — это фиксированные
+ *    PeerJS-id. Кто свободен — занимает слот и ждёт, остальные подключаются к нему.
+ *  • Комната: слот-id строится из 5-значного кода.
+ *  • Рейтинг хранится в localStorage на устройстве (ключ shoprating).
+ */
+(function () {
+  'use strict';
+
+  /* ===================== настройки ===================== */
+  // Если делаешь форк — поменяй APP_ID, чтобы не пересекаться с чужими лобби.
+  const APP_ID = 'shopsim-pvp-v1';
+  const LOBBY_SLOTS = 4;
+  const PEER_OPTS = { debug: 0 };       // публичный облачный сервер PeerJS
+  const PROTO = 1;                      // версия сетевого протокола
+  const RATING_START = 500;
+  const RATING_STEP = 5;
+  const NICK_MAX = 16;
+  const SEND_MS = 50;                   // частота отправки состояния
+  const INTRO_SECONDS = 3;
+  const STALE_MS = 20000;               // нет данных от соперника → он вышел
+  const BOT_SKIN = { c: '#ffeb3b', e: 5, m: true, g: '#ff6d00' }; // весёлое лицо, жёлтый→оранжевый
+  const BOT_RATING = 500;
+
+  const KEY_RATING = 'shoprating';
+  const KEY_NICK = 'shopnick';
+  const KEY_RATE_ON = 'shopratingon';
+  const KEY_PENDING = 'shoppvppending';
+
+  /* ===================== утилиты ===================== */
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+
+  /* ===================== профиль (хранится на устройстве) ===================== */
+  let myRating = (() => {
+    const n = parseInt(store.get(KEY_RATING, ''), 10);
+    return Number.isFinite(n) ? Math.max(0, n) : RATING_START;
+  })();
+  let myNick = store.get(KEY_NICK, '');
+  let ratingOn = store.get(KEY_RATE_ON, '1') !== '0';
+
+  /** Только на устройстве (без отправки в аккаунт). */
+  function setRatingLocal(v) {
+    myRating = Math.max(0, Math.round(v));          // ниже 0 не бывает
+    store.set(KEY_RATING, String(myRating));
+    refreshRatingLabels();
+    if (myRating >= 1000 && typeof grant === 'function') grant('master');
+  }
+  /** Изменение рейтинга по итогам матча: на устройстве и в аккаунте (если выполнен вход). */
+  function setRating(v) {
+    const before = myRating;
+    setRatingLocal(v);
+    const d = myRating - before;
+    if (d && window.ACC) window.ACC.rating(d);
+  }
+
+  // Если вкладку закрыли посреди матча с рейтингом — это сдача (−5).
+  if (store.get(KEY_PENDING, '') === '1') {
+    store.del(KEY_PENDING);
+    setRating(myRating - RATING_STEP);
+  }
+
+  /* ===================== состояние матча ===================== */
+  const S = {
+    active: false,     // текущая игра — соревновательный матч (ставит reset('p'))
+    mode: null,        // 'net' | 'bot'
+    role: null,        // 'host' | 'guest'
+    started: false,    // обратный отсчёт закончился
+    settled: false,    // результат известен
+    decided: false,    // хост принял решение
+    pendingEv: null,   // моё событие, на которое ждём ответ: 'win' | 'dead'
+    conn: null, hostPeer: null, peers: [],
+    opp: null, ratingActive: false, result: null, deathWhy: '',
+    bot: null, botLast: 0,
+    loop: null, introTimer: null, lastRx: 0
+  };
+  let searchId = 0;
+
+  /* ===================== интерфейс ===================== */
+  const modal = document.createElement('div');
+  modal.id = 'pvpm';
+  modal.innerHTML =
+    '<div class="card">' +
+    '<h3>⚔ Соревновательный режим</h3>' +
+    '<p class="pvp-sub">Кто первым купит «Конец игры» — тот победил.<br>Победа: <b>+5</b> к рейтингу, поражение: <b>−5</b>.</p>' +
+    '<div class="pvp-rt">🏆 Твой рейтинг: <b id="pvpRt">500</b></div>' +
+    '<input id="pvpNick" type="text" maxlength="16" placeholder="Твой никнейм" autocomplete="off">' +
+    '<div class="row"><button id="pvpRate"></button></div>' +
+    '<div class="pvp-hint">Рейтинг не изменится, только если изменение выключено у обоих игроков.</div>' +
+    '<div class="row"><button id="pvpPlay" class="pvp-main">▶ Играть</button></div>' +
+    '<div class="pvp-sep">Своя комната</div>' +
+    '<div class="row pvp-code"><input id="pvpCode" type="text" inputmode="numeric" maxlength="5" placeholder="Код из 5 цифр" autocomplete="off"><button id="pvpRand" title="Случайный код">🎲</button></div>' +
+    '<div class="row"><button id="pvpRoom">🚪 Войти в комнату</button></div>' +
+    '<div class="pvp-sep">Тренировка</div>' +
+    '<div class="row"><button id="pvpBot" class="pvp-bot">🤖 Против бота Shopy</button></div>' +
+    '<div id="pvpStatus" class="pvp-status"></div>' +
+    '<div class="row"><button id="pvpCancel" style="display:none">✖ Отмена</button></div>' +
+    '<button id="pvpClose">Назад</button>' +
+    '</div>';
+  document.body.appendChild(modal);
+
+  const intro = document.createElement('div');
+  intro.id = 'pvpIntro';
+  intro.innerHTML =
+    '<div class="pvp-it">⚔ Соревновательный режим</div>' +
+    '<div class="pvp-vs">' +
+    '<div class="pvp-pl pvp-l"><canvas width="96" height="96" id="pvpIc0"></canvas><div class="pvp-n" id="pvpIn0"></div><div class="pvp-r" id="pvpIr0"></div></div>' +
+    '<div class="pvp-x">VS</div>' +
+    '<div class="pvp-pl pvp-rr"><canvas width="96" height="96" id="pvpIc1"></canvas><div class="pvp-n" id="pvpIn1"></div><div class="pvp-r" id="pvpIr1"></div></div>' +
+    '</div>' +
+    '<div class="pvp-goal">Первым купи «Конец игры»: нужно ★5 и $10000</div>' +
+    '<div class="pvp-note" id="pvpINote"></div>' +
+    '<div class="pvp-count" id="pvpCount">3</div>';
+  document.body.appendChild(intro);
+
+  const leaveBtn = document.createElement('button');
+  leaveBtn.id = 'pvpLeave';
+  leaveBtn.style.display = 'none';
+  leaveBtn.textContent = '🚪 Покинуть матч';
+  $('start').insertAdjacentElement('afterend', leaveBtn);
+
+  function refreshRatingLabels() {
+    const el = $('pvpRt');
+    if (el) el.textContent = String(myRating);
+  }
+  function refreshRateBtn() {
+    $('pvpRate').textContent = '📈 Изменение рейтинга: ' + (ratingOn ? 'вкл' : 'выкл');
+    $('pvpRate').classList.toggle('on', ratingOn);
+  }
+  function setStatus(text, kind) {
+    const el = $('pvpStatus');
+    el.textContent = text || '';
+    el.className = 'pvp-status' + (kind ? ' ' + kind : '');
+  }
+  function setBusy(busy) {
+    ['pvpPlay', 'pvpRoom', 'pvpBot', 'pvpRand', 'pvpRate', 'pvpNick', 'pvpCode'].forEach(id => { $(id).disabled = busy; });
+    $('pvpCancel').style.display = busy ? 'inline-block' : 'none';
+    $('pvpClose').style.display = busy ? 'none' : 'inline-block';
+  }
+  function openModal() {
+    refreshRatingLabels();
+    if (myRating >= 1000 && typeof grant === 'function') grant('master');
+    refreshRateBtn();
+    $('pvpNick').value = myNick;
+    setStatus('');
+    setBusy(false);
+    modal.style.display = 'flex';
+  }
+  function closeModal() { modal.style.display = 'none'; }
+
+  const NO_PEER = 'PeerJS не загрузился (нет интернета или заблокирован CDN). Игра с ботом доступна и без него.';
+
+  /* ===================== профиль → сеть ===================== */
+  function readNick() {
+    let n = $('pvpNick').value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, NICK_MAX);
+    if (!n) n = 'Игрок' + (100 + Math.floor(Math.random() * 900));
+    myNick = n;
+    $('pvpNick').value = n;
+    store.set(KEY_NICK, n);
+    if (window.ACC) window.ACC.nick(n);
+    return n;
+  }
+  function myHi() {
+    return { t: 'hi', v: PROTO, nick: myNick, rating: myRating, rOn: ratingOn,
+      skin: { c: skin.c, e: skin.e, m: skin.m, g: skin.g } };
+  }
+  function cleanProfile(d) {
+    if (!d || d.v !== PROTO) return null;
+    const nick = String(d.nick || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, NICK_MAX) || 'Игрок';
+    const rating = Number.isFinite(d.rating) ? Math.max(0, Math.min(999999, Math.round(d.rating))) : RATING_START;
+    const s = d.skin || {};
+    return {
+      nick, rating, rOn: d.rOn !== false,
+      skin: {
+        c: COLS.includes(s.c) ? s.c : '#ffffff',
+        e: Number.isInteger(s.e) && s.e >= 0 && s.e < EYES.length ? s.e : 0,
+        m: s.m !== false,
+        g: COLS.includes(s.g) ? s.g : null
+      }
+    };
+  }
+
+  /* ===================== PeerJS: низкий уровень ===================== */
+  function openPeer(id) {
+    return new Promise((resolve, reject) => {
+      const peer = id ? new Peer(id, PEER_OPTS) : new Peer(PEER_OPTS);
+      peer._pend = new Map();     // id → функция «подключение не удалось»
+      let ready = false;
+      const timer = setTimeout(() => {
+        if (!ready) { try { peer.destroy(); } catch (e) { /* ignore */ } reject({ type: 'timeout' }); }
+      }, 12000);
+      peer.on('open', () => { ready = true; clearTimeout(timer); resolve(peer); });
+      peer.on('error', err => {
+        if (!ready) { clearTimeout(timer); try { peer.destroy(); } catch (e) { /* ignore */ } reject(err); return; }
+        if (err.type === 'peer-unavailable') {
+          const m = String(err.message || '');
+          peer._pend.forEach((fail, pid) => { if (m.indexOf(pid) !== -1) fail(); });
+        } else if (peer.__onerror) peer.__onerror(err);
+      });
+    });
+  }
+  function trackPeer(p) { S.peers.push(p); return p; }
+  function killPeer(p) {
+    S.peers = S.peers.filter(q => q !== p);
+    try { p.destroy(); } catch (e) { /* ignore */ }
+  }
+
+  function tryConnect(peer, id, ms) {
+    return new Promise(resolve => {
+      let done = false;
+      const conn = peer.connect(id, { reliable: true, serialization: 'json' });
+      if (!conn) { resolve(null); return; }       // PeerJS не создаёт соединение, если сокет к серверу оборван
+      conn.__dir = 'out';
+      const finish = ok => {
+        if (done) return;
+        done = true; clearTimeout(timer); peer._pend.delete(id);
+        if (!ok) { try { conn.close(); } catch (e) { /* ignore */ } }
+        resolve(ok ? conn : null);
+      };
+      const timer = setTimeout(() => finish(false), ms);
+      peer._pend.set(id, () => finish(false));
+      conn.on('data', d => route(conn, d));
+      conn.on('open', () => finish(true));
+      conn.on('error', () => finish(false));
+      conn.on('close', () => { finish(false); if (conn.__hs) conn.__hs({ t: 'busy' }); });
+    });
+  }
+
+  /** Пробуем подключиться ко всем слотам сразу, берём первый ответивший. */
+  function scan(peer, slots, ms) {
+    return new Promise(resolve => {
+      let left = slots.length, won = false;
+      slots.forEach(id => {
+        tryConnect(peer, id, ms).then(c => {
+          if (c) {
+            if (!won) { won = true; resolve(c); } else { try { c.close(); } catch (e) { /* ignore */ } }
+          }
+          if (--left === 0 && !won) resolve(null);
+        });
+      });
+    });
+  }
+
+  function guestHandshake(conn) {
+    return new Promise(resolve => {
+      let done = false;
+      const end = prof => { if (done) return; done = true; clearTimeout(t); conn.__hs = null; resolve(prof); };
+      const t = setTimeout(() => { end(null); try { conn.close(); } catch (e) { /* ignore */ } }, 6000);
+      conn.__hs = d => {
+        if (d.t === 'hi') end(cleanProfile(d));
+        else if (d.t === 'busy') end(null);
+      };
+      try { conn.send(myHi()); } catch (e) { end(null); }
+    });
+  }
+
+  /** Все входящие данные идут сюда: до рукопожатия — в handshake, после — в onData. */
+  function route(conn, d) {
+    if (!d || typeof d !== 'object') return;
+    if (conn === S.conn) { onData(d); return; }
+    if (conn.__dir === 'in') {                       // мы — хост лобби
+      if (d.t !== 'hi') return;
+      const prof = S.hostPeer && !S.conn ? cleanProfile(d) : null;
+      if (!prof) {
+        try { conn.send({ t: 'busy' }); } catch (e) { /* ignore */ }
+        setTimeout(() => { try { conn.close(); } catch (e) { /* ignore */ } }, 300);
+        return;
+      }
+      acceptConn(conn, 'host', prof);
+    } else if (conn.__hs) conn.__hs(d);               // мы — подключившийся игрок
+  }
+
+  function acceptConn(conn, role, prof) {
+    S.conn = conn; S.role = role; S.mode = 'net'; S.lastRx = performance.now();
+    conn.on('close', () => onClose(conn));
+    conn.on('error', () => onClose(conn));
+    if (role === 'host') {
+      try { conn.send(myHi()); } catch (e) { /* ignore */ }
+      // освобождаем лобби-слот для других игроков; уже открытое соединение остаётся
+      try { S.hostPeer.disconnect(); } catch (e) { /* ignore */ }
+    }
+    beginMatch(prof);
+  }
+
+  /* ===================== поиск соперника ===================== */
+  function fail(e) {
+    const t = e && e.type;
+    let text = 'Не удалось подключиться к серверу PeerJS. Проверь интернет и попробуй ещё раз.';
+    if (t === 'browser-incompatible') text = 'Этот браузер не поддерживает WebRTC.';
+    resetNet();
+    setBusy(false);
+    setStatus(text, 'err');
+  }
+
+  async function search(slots, label) {
+    if (typeof Peer === 'undefined') { setStatus(NO_PEER, 'err'); return; }
+    resetNet();
+    const id = ++searchId;
+    setBusy(true);
+    setStatus(label);
+    let rot = 0, taken = 0;
+    try {
+      while (id === searchId) {
+        // 1) пробуем зайти к тому, кто уже ждёт
+        const peer = trackPeer(await openPeer());
+        if (id !== searchId) return;
+        const conn = await scan(peer, slots, 3500);
+        if (id !== searchId) return;
+        if (conn) {
+          const prof = await guestHandshake(conn);
+          if (id !== searchId) return;
+          if (prof) { acceptConn(conn, 'guest', prof); return; }
+          try { conn.close(); } catch (e) { /* ignore */ }
+        }
+        killPeer(peer);
+        // 2) никого нет — занимаем слот и ждём
+        try {
+          const hp = await openPeer(slots[rot % slots.length]);
+          if (id !== searchId) { try { hp.destroy(); } catch (e) { /* ignore */ } return; }
+          trackPeer(hp);
+          hostWait(hp, id);
+          return;
+        } catch (e) {
+          if (e && e.type === 'unavailable-id') {      // слот только что заняли — пробуем снова
+            if (++taken >= 2) { rot++; taken = 0; }
+            await sleep(250 + Math.random() * 450);
+            continue;
+          }
+          throw e;
+        }
+      }
+    } catch (e) {
+      if (id === searchId) fail(e);
+    }
+  }
+
+  function hostWait(hp, id) {
+    S.hostPeer = hp;
+    hp.__onerror = e => { if (id === searchId && !S.conn) fail(e); };
+    hp.on('disconnected', () => {
+      if (id === searchId && !S.conn) { try { hp.reconnect(); } catch (e) { /* ignore */ } }
+    });
+    hp.on('connection', conn => {
+      conn.__dir = 'in';
+      conn.on('data', d => route(conn, d));
+    });
+  }
+
+  function startRandom() {
+    readNick();
+    const slots = [];
+    for (let i = 0; i < LOBBY_SLOTS; i++) slots.push(APP_ID + '-q' + i);
+    search(slots, 'Ищем соперника…');
+  }
+  function startRoom() {
+    const code = $('pvpCode').value.trim();
+    if (!/^\d{5}$/.test(code)) { setStatus('Код комнаты — ровно 5 цифр.', 'err'); return; }
+    readNick();
+    search([APP_ID + '-r' + code], 'Комната ' + code + ': ждём второго игрока…');
+  }
+  function startBot() {
+    readNick();
+    cleanupMatch();
+    S.mode = 'bot'; S.role = 'host';
+    beginMatch({ nick: 'Shopy', rating: BOT_RATING, rOn: false, skin: BOT_SKIN, bot: true });
+  }
+
+  /* ===================== начало матча ===================== */
+  function beginMatch(prof) {
+    searchId++;                                        // поиск окончен
+    closeModal();
+    setBusy(false);
+    const o = Object.assign({}, prof, { x: 330, y: 332, z: 1, dx: 330, dy: 332, dz: 1, stars: 1, money: 10 });
+    S.opp = o;
+    S.ratingActive = S.mode === 'net' && (ratingOn || prof.rOn);   // не меняется, только если выключено у обоих
+    S.started = false; S.settled = false; S.decided = false;
+    S.pendingEv = null; S.result = null; S.deathWhy = '';
+    reset('p');                                        // новая обычная игра (хук NET.reset(true))
+    S.active = true;
+    paused = true;                                     // стоим, пока идёт заставка
+    $('menu').style.display = 'none';
+    showIntro();
+  }
+
+  function drawIcon(cv, sk) {
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, 96, 96);
+    g.save(); g.scale(3, 3);
+    sq(g, 2, 2, sk.c, sk.e, sk.m, sk.g);
+    g.restore();
+  }
+
+  function showIntro() {
+    drawIcon($('pvpIc0'), skin);
+    drawIcon($('pvpIc1'), S.opp.skin);
+    $('pvpIn0').textContent = myNick;
+    $('pvpIn1').textContent = S.opp.nick;
+    $('pvpIr0').textContent = '🏆 Рейтинг: ' + myRating;
+    $('pvpIr1').textContent = '🏆 Рейтинг: ' + S.opp.rating;
+    $('pvpINote').textContent = S.mode === 'bot' ? '🤖 Матч с ботом — рейтинг не меняется'
+      : S.ratingActive ? '📈 Победа +' + RATING_STEP + ' · поражение −' + RATING_STEP
+        : '📈 Рейтинг не изменится (выключено у обоих)';
+    let n = INTRO_SECONDS;
+    $('pvpCount').textContent = String(n);
+    intro.style.display = 'flex';
+    clearInterval(S.introTimer);
+    S.introTimer = setInterval(() => {
+      n--;
+      if (n > 0) { $('pvpCount').textContent = String(n); return; }
+      clearInterval(S.introTimer);
+      if (S.role === 'guest') {                        // ждём сигнал «go» от хоста
+        $('pvpCount').textContent = '…';
+      } else {
+        if (S.mode === 'net') send({ t: 'go' });
+        startGame();
+      }
+    }, 1000);
+  }
+
+  function startGame() {
+    if (S.started || !S.active) return;
+    clearInterval(S.introTimer);
+    intro.style.display = 'none';
+    S.started = true;
+    S.lastRx = performance.now();
+    paused = false;
+    if (S.mode === 'net' && S.ratingActive) store.set(KEY_PENDING, '1');
+    if (S.mode === 'bot') {
+      S.bot = new ShopyBot(botConfig(), { onWin: () => hostDecide('win', 'opp') });
+      S.botLast = performance.now();
+    }
+    clearInterval(S.loop);
+    S.loop = setInterval(tick, SEND_MS);
+  }
+
+  function botConfig() {
+    return { items, GAP, ADS, SPD, SP, TIPS, GOAL, PAT: 20, G, ROOF, L, R, startX: 330 };
+  }
+
+  /* ===================== игровой цикл матча ===================== */
+  function tick() {
+    if (!S.active || !S.started || S.settled) return;
+    const now = performance.now();
+    if (S.mode === 'bot') {
+      let dt = (now - S.botLast) / 1000;
+      S.botLast = now;
+      if (paused || document.hidden) return;           // с ботом можно ставить на паузу
+      S.bot.update(Math.min(dt, 1));
+      const b = S.bot, o = S.opp;
+      o.x = b.x; o.y = b.y; o.z = 1; o.stars = b.stars; o.money = b.money;
+    } else if (S.conn && S.conn.open) {
+      send({ t: 's', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: sc, st: stars, m: Math.floor(money) });
+      if (now - S.lastRx > STALE_MS) settle('me', 'left');
+    }
+  }
+
+  function send(msg) {
+    try { if (S.conn && S.conn.open) S.conn.send(msg); } catch (e) { /* ignore */ }
+  }
+
+  function onData(d) {
+    S.lastRx = performance.now();
+    switch (d.t) {
+      case 's': {
+        const o = S.opp;
+        if (!o) break;
+        if (Number.isFinite(d.x)) o.x = Math.max(0, Math.min(WW, d.x));
+        if (Number.isFinite(d.y)) o.y = Math.max(-200, Math.min(G, d.y));
+        if (Number.isFinite(d.z)) o.z = Math.max(0.125, Math.min(8, d.z));
+        if (Number.isFinite(d.st)) o.stars = Math.max(0, Math.min(5, d.st));
+        if (Number.isFinite(d.m)) o.money = Math.max(0, d.m);
+        break;
+      }
+      case 'go':
+        if (S.role === 'guest') startGame();
+        break;
+      case 'ev':
+        if (S.role === 'host') hostDecide(d.k === 'win' ? 'win' : 'dead', 'opp');
+        break;
+      case 'res':
+        if (S.role === 'guest') settle(d.w === 'h' ? 'opp' : 'me', d.k === 'win' ? 'win' : 'dead');
+        break;
+      default: break;
+    }
+  }
+
+  function onClose(conn) {
+    if (conn !== S.conn || S.settled) return;
+    if (!S.started) {                                  // соперник пропал на заставке
+      cleanupMatch();
+      menuShow(true);
+      openModal();
+      setStatus('Соперник отключился до начала игры.', 'err');
+      return;
+    }
+    settle(S.pendingEv === 'dead' ? 'opp' : 'me', 'left');
+  }
+
+  /* ===================== результат ===================== */
+  /** Моё событие: я купил «Конец игры» ('win') или проиграл ('dead'). */
+  function sendEv(k) {
+    S.pendingEv = k;
+    if (S.mode === 'bot' || S.role === 'host') hostDecide(k, 'me');
+    else send({ t: 'ev', k });
+  }
+
+  /** Только у хоста матча (или в матче с ботом): кто был первым. */
+  function hostDecide(k, who) {
+    if (S.decided || !S.started || S.settled) return;
+    S.decided = true;
+    const winner = k === 'win' ? who : (who === 'me' ? 'opp' : 'me');
+    if (S.mode === 'net') send({ t: 'res', w: winner === 'me' ? 'h' : 'g', k });
+    settle(winner, k);
+  }
+
+  function settle(winner, kind) {
+    if (S.settled) return;
+    S.settled = true; S.decided = true;
+    store.del(KEY_PENDING);
+    let delta = 0;
+    if (S.ratingActive) {
+      const before = myRating;
+      setRating(before + (winner === 'me' ? RATING_STEP : -RATING_STEP));
+      delta = myRating - before;
+    }
+    S.result = { winner, kind, delta, rating: myRating, myWhy: S.deathWhy };
+    over = winner === 'me' ? 'win' : 'lose';
+    if (over === 'lose' && !why) why = S.deathWhy || 'Соперник был быстрее';
+    msgT = 0;
+    // достижения
+    if (winner === 'me') grant(S.mode === 'bot' ? 'shopymaster' : 'firstwin');
+    else if (S.mode === 'bot') grant('shopylose');
+  }
+
+  /* ===================== уход из матча ===================== */
+  function resetNet() {
+    searchId++;
+    clearInterval(S.introTimer);
+    clearInterval(S.loop);
+    S.loop = null;
+    const ps = S.peers;
+    S.peers = [];
+    setTimeout(() => ps.forEach(q => { try { q.destroy(); } catch (e) { /* ignore */ } }), 400);
+    S.conn = null; S.hostPeer = null;
+  }
+
+  /** Полная очистка матча. Если ушли посреди матча с рейтингом — засчитываем поражение. */
+  function cleanupMatch() {
+    if (S.active && S.started && !S.settled && S.mode === 'net') {
+      if (S.ratingActive) setRating(myRating - RATING_STEP);
+      send({ t: 'bye' });
+    }
+    store.del(KEY_PENDING);
+    resetNet();
+    intro.style.display = 'none';
+    S.active = false; S.started = false; S.settled = false; S.decided = false;
+    S.pendingEv = null; S.opp = null; S.result = null; S.bot = null;
+    S.mode = null; S.role = null;
+    const rs = $('rs');
+    if (rs) rs.textContent = '🔄 Ресет (R)';
+  }
+
+  /* ===================== рисование ===================== */
+  function label(g, text, cx, y, color) {
+    g.save();
+    g.textAlign = 'center';
+    g.font = 'bold 11px system-ui';
+    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(0,0,0,.65)';
+    g.strokeText(text, cx, y);
+    g.fillStyle = color;
+    g.fillText(text, cx, y);
+    g.restore();
+  }
+
+  /** Ник Shopy белый, ники живых игроков — жёлтые. */
+  const nickColor = o => (o.bot ? '#ffffff' : '#ffd23f');
+
+  function drawOpp(g) {
+    const o = S.opp;
+    if (!o || !(S.started || S.settled)) return;
+    o.dx += (o.x - o.dx) * 0.4;
+    o.dy += (o.y - o.dy) * 0.4;
+    o.dz += (o.z - o.dz) * 0.3;
+    g.save();
+    g.translate(o.dx, o.dy);
+    g.scale(o.dz, o.dz);
+    sq(g, 0, 0, o.skin.c, o.skin.e, o.skin.m, o.skin.g);
+    g.restore();
+    if (!noNicks) {
+      label(g, o.nick, o.dx + 14 * o.dz, o.dy - 6, nickColor(o));
+      label(g, myNick, p.x + p.w / 2, p.y - 6, '#ffffff');
+    }
+  }
+
+  function drawHud(g) {
+    const o = S.opp;
+    if (!o || !(S.started || S.settled)) return;
+    g.save();
+    const x0 = 662, y0 = 6, w = 232, h = 46;
+    g.fillStyle = 'rgba(0,0,0,.65)';
+    g.fillRect(x0, y0, w, h);
+    g.save(); g.translate(x0 + 8, y0 + 9); sq(g, 0, 0, o.skin.c, o.skin.e, o.skin.m, o.skin.g); g.restore();
+    g.textAlign = 'left';
+    g.font = 'bold 13px system-ui';
+    g.fillStyle = nickColor(o);
+    g.fillText((o.bot ? '🤖 ' : '') + o.nick, x0 + 44, y0 + 18);
+    g.font = '11.5px system-ui';
+    g.fillStyle = '#fff';
+    g.fillText('🏆 ' + o.rating + '   ★' + o.stars.toFixed(1) + '   💰 $' + Math.floor(o.money), x0 + 44, y0 + 36);
+    // стрелка, если соперник за краем экрана
+    const sx = o.dx + 14 * o.dz - cam;
+    if (sx < 0 || sx > 900) {
+      const left = sx < 0, txt = left ? '◀ ' + o.nick : o.nick + ' ▶';
+      g.font = 'bold 12px system-ui';
+      const tw = g.measureText(txt).width + 14;
+      const bx = left ? 6 : 894 - tw;
+      g.fillStyle = 'rgba(0,0,0,.65)';
+      g.fillRect(bx, 300, tw, 22);
+      g.fillStyle = '#ffd23f';
+      g.fillText(txt, bx + 7, 315);
+    }
+    g.restore();
+  }
+
+  function signed(n) { return n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '±0'; }
+
+  function drawOver(g) {
+    const r = S.result, o = S.opp;
+    if (!r || !o) return;
+    const win = r.winner === 'me';
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.font = 'bold 36px system-ui';
+    g.fillText(win ? '🏆 Ты победил!' : '💀 Ты проиграл', 450, 165);
+    g.font = '16px system-ui';
+    let reason;
+    if (r.kind === 'win') reason = win ? 'Ты первым купил «Конец игры»!' : o.nick + ' первым купил «Конец игры»';
+    else if (r.kind === 'left') reason = win ? o.nick + ' покинул игру' : 'Ты покинул игру';
+    else reason = win ? o.nick + ' выбыл из игры' : 'Ты выбыл: ' + (r.myWhy || why);
+    g.fillText(reason, 450, 205);
+    let rt;
+    if (S.mode === 'bot') rt = '🤖 Матч с ботом — рейтинг не меняется (🏆 ' + myRating + ')';
+    else if (S.ratingActive) rt = '🏆 Рейтинг: ' + r.rating + ' (' + signed(r.delta) + ')';
+    else rt = '📈 Рейтинг не изменился (выключен у обоих игроков)';
+    g.fillText(rt, 450, 235);
+    g.fillText('⏱ ' + Math.floor(tm / 60) + ':' + String(Math.floor(tm % 60)).padStart(2, '0'), 450, 262);
+    g.fillText('R или кнопка внизу — в меню', 450, 292);
+    const rs = $('rs');
+    if (rs) rs.textContent = '🚪 В меню (R)';
+  }
+
+  /* ===================== публичные хуки для game.js ===================== */
+  window.PVP = {
+    get active() { return S.active; },
+    /** Игра идёт «вживую» по сети: пауза невозможна. */
+    live() { return S.active && S.started && !S.settled && S.mode === 'net'; },
+    /** Заставка «VS»: игра обязана стоять. */
+    hold() { return S.active && !S.started && !S.settled; },
+    /** Вызывается из reset(): flag === true — старт матча, иначе обычная игра. */
+    reset(flag) {
+      if (flag) { S.active = true; return; }
+      if (S.active) cleanupMatch();
+    },
+    /** Вызывается из lose(): мой магазин закрылся. */
+    onLose(r) {
+      if (!S.active || !S.started || S.settled || S.pendingEv) return;
+      S.deathWhy = r;
+      sendEv('dead');
+    },
+    /** Клавиша 9 в правом магазине. */
+    buyEnd() {
+      if (!S.started || S.settled || S.pendingEv) return;
+      if (stars >= 5 && money >= GOAL) {
+        money -= GOAL;
+        say('🏁 Покупаем «Конец игры»…');
+        sendEv('win');
+      } else {
+        say('Чтобы закончить игру нужно ★5 и $' + GOAL + ' (сейчас ★' + stars.toFixed(1) + ', $' + Math.floor(money) + ')');
+      }
+    },
+    /** R / «В меню» после конца матча. */
+    toMenu() {
+      if (!over) return;
+      reset(false);
+      menuShow(true);
+    },
+    /** Вызывается из menuShow(). */
+    menu() {
+      const inMatch = S.active && S.started && !S.settled;
+      leaveBtn.style.display = inMatch ? 'inline-block' : 'none';
+      if (inMatch) $('nm').style.display = 'none';
+      $('altBtn').disabled = inMatch;
+      $('pvpBtn').disabled = inMatch;
+    },
+    /** Профиль для аккаунта. */
+    get profile() { return { rating: myRating, nick: myNick, ratingOn }; },
+    /** Применить данные профиля из аккаунта (без повторной отправки). */
+    applyRemote(p) {
+      if (typeof p.rating === 'number') setRatingLocal(p.rating);
+      if (typeof p.nick === 'string') {
+        myNick = p.nick;
+        if (p.nick) store.set(KEY_NICK, p.nick); else store.del(KEY_NICK);
+        const inp = $('pvpNick');
+        if (inp) inp.value = myNick;
+      }
+      if (typeof p.ratingOn === 'boolean') {
+        ratingOn = p.ratingOn;
+        store.set(KEY_RATE_ON, ratingOn ? '1' : '0');
+        refreshRateBtn();
+      }
+    },
+    drawOpp, drawHud, drawOver
+  };
+
+  /* ===================== события интерфейса ===================== */
+  $('pvpBtn').onclick = () => openModal();
+  $('pvpClose').onclick = closeModal;
+  $('pvpCancel').onclick = () => { resetNet(); setBusy(false); setStatus('Поиск отменён.'); };
+  $('pvpRate').onclick = () => {
+    ratingOn = !ratingOn;
+    store.set(KEY_RATE_ON, ratingOn ? '1' : '0');
+    refreshRateBtn();
+    if (window.ACC) window.ACC.rateOn(ratingOn);
+  };
+  $('pvpPlay').onclick = startRandom;
+  $('pvpRoom').onclick = startRoom;
+  $('pvpBot').onclick = startBot;
+  $('pvpRand').onclick = () => { $('pvpCode').value = String(10000 + Math.floor(Math.random() * 90000)); };
+  $('pvpCode').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
+  leaveBtn.onclick = () => {
+    const warn = S.mode === 'net' && S.ratingActive;
+    if (warn && !confirm('Покинуть матч? Это засчитается как поражение (−' + RATING_STEP + ' к рейтингу).')) return;
+    reset(false);
+    menuShow(true);
+  };
+
+  // Клавиши внутри окна не должны доходить до игры (R, E, цифры, WASD…).
+  ['keydown', 'keyup'].forEach(ev => modal.addEventListener(ev, e => {
+    e.stopPropagation();
+    if (ev === 'keydown') {
+      if (e.key === 'Escape') {
+        if ($('pvpCancel').style.display !== 'none') $('pvpCancel').click(); else closeModal();
+      } else if (e.key === 'Enter') {
+        if (e.target.id === 'pvpCode') startRoom(); else if (e.target.id === 'pvpNick') startRandom();
+      }
+    }
+  }));
+
+  refreshRatingLabels();
+})();
+</script>
+<script>
 const cv=document.getElementById('c'),x=cv.getContext('2d'),G=360;
+const NET=window.PVP||null; /* соревновательный режим, см. js/multiplayer.js */
+const ACCT=window.ACC||null; /* аккаунты, см. js/accounts.js */
 const items=[
  {n:'Яблоко',buy:5,out:8,sell:10,c:'#d62828'},
  {n:'Морковка',buy:50,out:55,sell:60,c:'#f77f00'},
@@ -13,7 +1609,7 @@ const plats=[{x:L.x,y:ROOF,w:L.w},{x:R.x,y:ROOF,w:R.w},{x:C.x,y:ROOF,w:C.w},{x:K
 const p={x:330,y:G-28,w:28,h:28,vx:0,vy:0,on:false};
 const keys={};
 const COLS=['#ffffff','#ff595e','#ff1744','#ff924c','#ff6d00','#ffca3a','#ffeb3b','#c6ff00','#00ff00','#8ac926','#5aa84a','#00e676','#2ec4b6','#18ffff','#1982c4','#2979ff','#6a4c93','#d500f9','#ff7bbf','#f48fb1','#795548','#9aa0a6','#111111'];
-const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый'];
+const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый','Магазин','Робот','Мастер','Победитель'];
 let hardBeaten=false;
 let beaten=false;
 let skin={c:'#ffffff',e:0,m:true,g:null};
@@ -58,6 +1654,10 @@ function sq(c,px,py,col,es,mo=true,col2=null){
  else if(es==25){c.save();c.fillStyle='#5a3a1a';c.fillRect(X(2),Y(9.6),24,2.2);[8.5,19.5].forEach(a=>{c.fillStyle='#7a4a1a';c.beginPath();c.arc(X(a),Y(11),5.2,0,7);c.fill();c.fillStyle='#7cfc00';c.beginPath();c.arc(X(a),Y(11),3.8,0,7);c.fill();c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(X(a-1.2),Y(9.8),1.1,0,7);c.fill()});c.fillStyle='rgba(190,120,255,.9)';[[7,5,1.6],[11,2.8,1.1],[20,4.5,1.4]].forEach(([a,b,r])=>{c.beginPath();c.arc(X(a),Y(b),r,0,7);c.fill()});c.restore()}
  else if(es==26){c.save();c.fillStyle='#ffd23f';c.strokeStyle='#b8860b';c.lineWidth=1;[9,19].forEach(a=>{c.beginPath();for(let k=0;k<10;k++){const ang=-Math.PI/2+k*Math.PI/5,rad=k%2?2.2:5.4,xx=X(a)+Math.cos(ang)*rad,yy=Y(11)+Math.sin(ang)*rad;k?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();c.fill();c.stroke()});c.fillStyle='#fff';[[4,5],[24,6]].forEach(([a,b])=>{c.fillRect(X(a)-.5,Y(b)-2.5,1,5);c.fillRect(X(a)-2.5,Y(b)-.5,5,1)});c.restore()}
  else if(es==23){c.fillStyle='#f4f4f0';c.strokeStyle='#222';c.lineWidth=1.2;c.beginPath();c.ellipse(X(14),Y(11.5),10,9.5,0,0,7);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.ellipse(X(10),Y(11.5),2.8,3.2,0,0,7);c.fill();c.beginPath();c.ellipse(X(18),Y(11.5),2.8,3.2,0,0,7);c.fill();c.beginPath();c.moveTo(X(14),Y(14.5));c.lineTo(X(12.6),Y(17));c.lineTo(X(15.4),Y(17));c.closePath();c.fill()}
+ else if(es==32){c.save();for(let k=0;k<6;k++){c.fillStyle=k%2?'#ffffff':'#e63946';c.fillRect(X(2+k*4),Y(2),4,5);c.beginPath();c.arc(X(4+k*4),Y(7),2,0,P);c.fill()}c.strokeStyle='#222';c.lineWidth=1;c.strokeRect(X(2),Y(2),24,5);c.fillStyle=ec;c.fillRect(X(8),Y(12),3,5);c.fillRect(X(17),Y(12),3,5);c.restore()}
+ else if(es==33){c.save();c.fillStyle='#111';c.fillRect(X(5),Y(7),8,8);c.fillRect(X(15),Y(7),8,8);c.fillStyle='#4de1ff';c.fillRect(X(6),Y(8),6,6);c.fillRect(X(16),Y(8),6,6);c.fillStyle='#ffffff';c.fillRect(X(7),Y(9),2,2);c.fillRect(X(17),Y(9),2,2);c.strokeStyle='#555';c.lineWidth=1.5;c.beginPath();c.moveTo(X(14),Y(3.5));c.lineTo(X(14),Y(8));c.stroke();c.fillStyle='#ff3b3b';c.beginPath();c.arc(X(14),Y(2.4),1.9,0,7);c.fill();c.restore()}
+ else if(es==34){c.save();c.fillStyle='#ffd23f';c.strokeStyle='#b8860b';c.lineWidth=1;c.beginPath();c.moveTo(X(4),Y(10));c.lineTo(X(4),Y(3));c.lineTo(X(9),Y(6.5));c.lineTo(X(14),Y(1));c.lineTo(X(19),Y(6.5));c.lineTo(X(24),Y(3));c.lineTo(X(24),Y(10));c.closePath();c.fill();c.stroke();c.fillStyle='#e63946';c.beginPath();c.arc(X(14),Y(7),1.3,0,7);c.fill();c.fillStyle=ec;c.fillRect(X(7),Y(13),4,4);c.fillRect(X(17),Y(13),4,4);c.restore()}
+ else if(es==35){c.save();c.lineWidth=2;c.strokeStyle=ec;c.beginPath();c.arc(X(9),Y(15),3,P,0);c.stroke();c.beginPath();c.arc(X(19),Y(15),3,P,0);c.stroke();c.fillStyle='#ffd23f';c.strokeStyle='#b8860b';c.lineWidth=1;c.beginPath();c.moveTo(X(10),Y(1));c.lineTo(X(18),Y(1));c.lineTo(X(16.5),Y(6));c.lineTo(X(11.5),Y(6));c.closePath();c.fill();c.stroke();c.fillRect(X(13.2),Y(6),1.6,2.2);c.fillRect(X(11.5),Y(8.2),5,1.4);c.strokeRect(X(11.5),Y(8.2),5,1.4);c.restore()}
  else if(es==22){const w2=col2||'#ffffff';
   if(mo){c.fillStyle=col;c.fillRect(px,py,28,28);c.strokeStyle='#222';c.lineWidth=2;c.strokeRect(px,py,28,28);c.fillStyle=w2;c.fillRect(px+6.6,py+6.5,14.9,14.9)}
   c.strokeStyle='#111';c.lineWidth=1.5;c.strokeRect(px+7.3,py+7.2,13.5,13.5);
@@ -93,6 +1693,10 @@ function sq(c,px,py,col,es,mo=true,col2=null){
  else if(es==25)arc(14,19,4,.2,P-.2)
  else if(es==26){c.beginPath();c.arc(X(14),Y(17),6,0,P);c.closePath();c.fill()}
  else if(es==23){c.fillStyle='#f4f4f0';c.strokeStyle='#222';c.lineWidth=1.2;c.fillRect(X(8),Y(18.5),12,6.5);c.strokeRect(X(8),Y(18.5),12,6.5);c.beginPath();for(let k=1;k<4;k++){c.moveTo(X(8+k*3),Y(18.5));c.lineTo(X(8+k*3),Y(25))}c.moveTo(X(8),Y(21.7));c.lineTo(X(20),Y(21.7));c.stroke()}
+ else if(es==32)arc(14,21,4,.2,P-.2)
+ else if(es==33){c.lineWidth=1.4;c.strokeRect(X(8),Y(19.5),12,5);c.beginPath();for(let k=1;k<4;k++){c.moveTo(X(8+k*3),Y(19.5));c.lineTo(X(8+k*3),Y(24.5))}c.stroke()}
+ else if(es==34)arc(14,20,4.5,.2,P-.2)
+ else if(es==35){c.beginPath();c.arc(X(14),Y(19),4.5,0,P);c.closePath();c.fill()}
  else if(es==22){}
  else if(es==14){}
  else{cr(2,2,2,1);cr(1,3,4,2);cr(1,5,1,1);cr(4,5,1,1)}}
@@ -103,18 +1707,18 @@ function menuRender(){if(!canWear(skin.e)||skin.e==6||skin.e==8)skin.e=0;if(!has
  cols2.style.display=skin.g?'flex':'none';gt.textContent=(hasAch('tg')?'':'🔒 ')+'Градиент: '+(skin.g?'вкл (выбери 2-й цвет)':'выкл');altBtn.textContent=(hasAch('normal')?'':'🔒 ')+'🎭 Альтернативные режимы';gt.classList.toggle('on',!!skin.g);
  ACHS.forEach(a=>{const q=eyes.querySelector('[data-e="'+a.face+'"]');if(q)q.textContent=(hasAch(a.id)?'':'🔒 ')+EYES[a.face]});mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);
  document.querySelectorAll('.eb').forEach(b=>b.classList.toggle('on',+b.dataset.e==skin.e));
- try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}}
+ try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}if(ACCT)ACCT.skin()}
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.c=c;menuRender()};cols.appendChild(b)});
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.g=c;menuRender()};cols2.appendChild(b)});
 function buildPicker(){
-[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,13,18,25,26,27,28,29,30,15,19,22,23].forEach(i=>{
+[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,32,33,13,18,25,26,27,28,29,30,35,15,19,22,23,34].forEach(i=>{
  const n=EYES[i],b=document.createElement('button'),aid=FACE_ACH[i],a=aid&&ACHS.find(q=>q.id==aid);
  b.className='eb';b.dataset.e=i;b.textContent=n;
  if(a){b.style.color=LVC[a.lv];b.style.fontWeight='bold';if(a.lv==1)b.style.textShadow='0 0 2px #000,0 0 2px #000'}
  b.onclick=()=>{if(a&&!hasAch(a.id)){lock.textContent='Чтобы надеть это лицо, получи достижение «'+a.n+'» ('+a.d.toLowerCase()+')';return}lock.textContent='';skin.e=i;menuRender()};
  eyes.appendChild(b)});
 }
-function menuShow(v){paused=v;menu.style.display=v?'flex':'none';const ip=tm>0.5&&!over;start.textContent=over?'↻ Обычная игра':ip?'▶ Продолжить':'▶ Обычная игра';nm.style.display=ip?'inline-block':'none';if(v)menuRender()}
+function menuShow(v){paused=(v&&!(NET&&NET.live()))||!!(NET&&NET.hold());menu.style.display=v?'flex':'none';const ip=tm>0.5&&!over;start.textContent=over?'↻ Обычная игра':ip?'▶ Продолжить':'▶ Обычная игра';nm.style.display=ip?'inline-block':'none';if(NET)NET.menu(v,ip);if(v)menuRender()}
 /* ===== достижения (хранятся в этом браузере) ===== */
 const ACHS=[
  {id:'tg',lv:0,n:'Спасибо за поддержку',d:'Нажми кнопку «Телеграм канал»',face:-1,rw:'градиент для скина'},
@@ -137,7 +1741,11 @@ const ACHS=[
  {id:'boom',lv:1,n:'БАБАХ!',d:'Закончи режим «Уничтожь конкурентов» с помощью бомбы',face:28},
  {id:'nothere',lv:1,n:'Нет, вам тут не место',d:'Закончи режим «Уничтожь конкурентов» с помощью отказа покупателю',face:29},
  {id:'toolate',lv:1,n:'Ой я не успел',d:'Закончи режим «Уничтожь конкурентов» из-за того, что не успел обслужить покупателя',face:30},
- {id:'altruist',lv:0,n:'Альтруист',d:'Проиграй в режиме «Уничтожь конкурентов», когда рейтинг магазина станет 1000',face:31}];
+ {id:'altruist',lv:0,n:'Альтруист',d:'Проиграй в режиме «Уничтожь конкурентов», когда рейтинг магазина станет 1000',face:31},
+ {id:'shopymaster',lv:0,n:'Shopy Master',d:'Победи Shopy',face:32},
+ {id:'shopylose',lv:0,n:'Ты же ему потдовался?',d:'Проиграй Shopy',face:33},
+ {id:'firstwin',lv:1,n:'Первая победа',d:'Победи в соревновательном режиме против игрока',face:35},
+ {id:'master',lv:2,n:'Мастер',d:'Набери 1000 рейтинга',face:34}];
 const LVC=['#3a86ff','#ffd400','#ff2a2a'],LVN=['Лёгкое','Среднее','Сложное'],LVE=['🔵','🟡','🔴'];
 const FACE_ACH={};ACHS.forEach(a=>{if(a.face>=0)FACE_ACH[a.face]=a.id});
 const ach=new Set();
@@ -160,9 +1768,11 @@ function recWin(){
  lastBest=rec[m];recUI()}
 const hasAch=id=>ach.has(id);
 const canWear=e=>!FACE_ACH[e]||ach.has(FACE_ACH[e]);
-function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}}
+function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}if(ACCT)ACCT.ach()}
 function faceCv(e,size){const r=size>40?4:2,c=document.createElement('canvas');c.width=c.height=32*r;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.scale(r,r);e===22?sq(g,2,2,'#aaaaaa',e,true,'#ffffff'):sq(g,2,2,'#ffffff',e,true,null);return c}
 function gradCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,size*2,size*2);gr.addColorStop(0,'#ff595e');gr.addColorStop(1,'#2979ff');g.fillStyle=gr;g.fillRect(4,4,size*2-8,size*2-8);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(4,4,size*2-8,size*2-8);return c}
+function trophyCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.font=(size*1.5)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('🏆',size,size+2);return c}
+const iconCv=(a,s)=>a.face>=0?faceCv(a.face,s):a.id==='tg'?gradCv(s):trophyCv(s);
 let achQ=[],achBusy=false;
 function showAch(){
  if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift();
@@ -171,7 +1781,7 @@ function showAch(){
  l1.textContent='🏆 Достижение выполнено!';l1.style.cssText='font-size:12px;opacity:.85';
  l2.textContent=LVE[a.lv]+' '+a.n;l2.style.cssText='font-weight:bold;font-size:15px;color:'+LVC[a.lv];
  l3.textContent='Сложность: '+LVN[a.lv]+(a.face>=0?' · Награда: лицо «'+EYES[a.face]+'»':' · Награда: '+a.rw);l3.style.cssText='font-size:12px';
- t.append(l1,l2,l3);achBar.append(a.face>=0?faceCv(a.face,40):gradCv(40),t);
+ t.append(l1,l2,l3);achBar.append(iconCv(a,40),t);
  achBar.style.display='flex';
  requestAnimationFrame(()=>{achBar.style.opacity='1';achBar.style.transform='translateX(-50%) translateY(0)'});
  setTimeout(()=>{achBar.style.opacity='0';achBar.style.transform='translateX(-50%) translateY(-20px)';setTimeout(()=>{achBar.style.display='none';achBusy=false;showAch()},350)},4500)}
@@ -181,7 +1791,7 @@ function achRender(){
   const h=document.createElement('h4'),sh=lv==1?';text-shadow:0 0 2px #000,0 0 2px #000':'';
   h.textContent=LVE[lv]+' '+['Лёгкие','Средние','Сложные'][lv];h.style.cssText='color:'+LVC[lv]+sh;achList.appendChild(h);
   ACHS.filter(a=>a.lv==lv).forEach(a=>{
-   const done=ach.has(a.id),row=document.createElement('div'),info=document.createElement('div'),n=document.createElement('div'),d=document.createElement('div'),r=document.createElement('div'),c=a.face>=0?faceCv(a.face,36):gradCv(36);
+   const done=ach.has(a.id),row=document.createElement('div'),info=document.createElement('div'),n=document.createElement('div'),d=document.createElement('div'),r=document.createElement('div'),c=iconCv(a,36);
    row.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #8884';
    if(!done)c.style.opacity='.45';
    n.textContent=(done?'✅ ':'')+a.n;n.style.cssText='font-weight:bold;font-size:14px;color:'+LVC[lv]+sh;
@@ -205,6 +1815,7 @@ howBtn.onclick=()=>{how.style.display='flex';grant('play')};howX.onclick=()=>{ho
 /* ===== настройки / кнопки движения ===== */
 let ctl={s:1,tp:0,js:1,jt:0,l:null,r:null,j:null,jb:false},editing=false,drag=null;
 let noPop=false;try{noPop=localStorage.getItem('shoppop')==='off'}catch(e){}
+let noNicks=false;try{noNicks=localStorage.getItem('shopnicks')==='off'}catch(e){}
 try{const c0=JSON.parse(localStorage.getItem('shopctl'));if(c0){const cl=(v,a,b,d)=>typeof v=='number'?Math.max(a,Math.min(b,v)):d;
  const ok=p=>p&&typeof p.x=='number'&&typeof p.y=='number'?{x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))}:null;
  ctl.s=cl(c0.s,.5,3,1);ctl.tp=cl(c0.tp,0,100,0);ctl.js=cl(c0.js,.5,3,1);ctl.jt=cl(c0.jt,0,100,0);ctl.l=ok(c0.l);ctl.r=ok(c0.r);ctl.j=ok(c0.j);ctl.jb=!!c0.jb}}catch(e){}
@@ -245,10 +1856,12 @@ addEventListener('resize',applyCtl);
 /* --- окно «Настройки» --- */
 function setLabels(){
  popBtn.textContent=noPop?'🪟 Показывать всплывающие окна у магазинов':'🪟 Убрать всплывающие окна у магазинов';
+ nickBtn.textContent=noNicks?'🏷 Включить никнеймы игроков':'🏷 Выключить никнеймы игроков';
  setG.textContent=gfxOld?'🎨 Включить новую графику':'🎨 Включить старую графику'}
 setBtn.onclick=()=>{setLabels();setm.style.display='flex'};
 setX.onclick=()=>{setm.style.display='none'};
 popBtn.onclick=()=>{noPop=!noPop;try{localStorage.setItem('shoppop',noPop?'off':'on')}catch(e){}setLabels()};
+nickBtn.onclick=()=>{noNicks=!noNicks;try{localStorage.setItem('shopnicks',noNicks?'off':'on')}catch(e){}setLabels()};
 setG.onclick=()=>{gfxOld=!gfxOld;try{localStorage.setItem('shopgfx',gfxOld?'old':'new')}catch(e){}setLabels()};
 applyCtl();
 gt.onclick=()=>{if(!hasAch('tg')){lock.textContent='Чтобы открыть градиент, получи достижение «Спасибо за поддержку» (нажми «✈ Телеграм канал»)';return}lock.textContent='';skin.g=skin.g?null:(skin.c=='#2979ff'?'#ff1744':'#2979ff');menuRender()};
@@ -306,8 +1919,8 @@ let rej=0;
 const starPrice=()=>stars>=5?0:(kid?1:SP[Math.round(stars*2)+1]);
 const tipRange=()=>TIPS[Math.round(stars*2)]||[0,0];
 const tipPct=()=>{if(hard||rival||debActive(22))return 0;const t=tipRange();return t[0]+Math.random()*(t[1]-t[0])+tipBonus()};
-function reset(h){hard=(h===true);hw=(h==='w');kid=(h==='k');deb=(h==='d');rival=(h==='r');sales=0;newAch=[];rating=500;rivalT=0;spoilOn=false;bad.fill(0);bf.style.display=rival?'inline-block':'none';debList=[];debReveal=null;debT=0;hwT=60;hwLvl=0;hwDeath=(h==='w')&&hwChoice;PAT=hard?1:kid?1e9:20;pmenu=false;fx=[];sc=1;p.w=p.h=28;brewing=null;spd=0;tm=0;rej=0;clicks=0;inv.fill(0);money=10;ad=0;stars=1;bet=0;spin=null;cust=null;wait=GAP[0];over=null;why='';msgT=0;p.x=330;p.y=G-28;p.vy=0;if(kid){stars=5;spd=SPD.length;ad=ADS.length;wait=GAP[ad]}if(deb)debPick()}
-function lose(r){if(!over){over='lose';why=r;if(kid)grant('kiddie');if(hard)grant('hardlose');if(tm<=10)grant('fast')}}
+function reset(h){hard=(h===true);hw=(h==='w');kid=(h==='k');deb=(h==='d');rival=(h==='r');sales=0;newAch=[];rating=500;rivalT=0;spoilOn=false;bad.fill(0);bf.style.display=rival?'inline-block':'none';debList=[];debReveal=null;debT=0;hwT=60;hwLvl=0;hwDeath=(h==='w')&&hwChoice;PAT=hard?1:kid?1e9:20;pmenu=false;fx=[];sc=1;p.w=p.h=28;brewing=null;spd=0;tm=0;rej=0;clicks=0;inv.fill(0);money=10;ad=0;stars=1;bet=0;spin=null;cust=null;wait=GAP[0];over=null;why='';msgT=0;p.x=330;p.y=G-28;p.vy=0;if(kid){stars=5;spd=SPD.length;ad=ADS.length;wait=GAP[ad]}if(deb)debPick();if(NET)NET.reset(h==='p')}
+function lose(r){if(!over){over='lose';why=r;if(kid)grant('kiddie');if(hard)grant('hardlose');if(tm<=10)grant('fast');if(NET)NET.onLose(r)}}
 function leave(t){if(rival){cust=null;wait=GAP[ad];say(t+' · рейтинг −25');ratingAdd(-25,'late');return}if(hard){cust=null;stars=0;say(t+' ★ все звёзды потеряны');lose('Клиент не обслужен — в Hard Mode это конец игры');return}
  cust=null;wait=GAP[ad];stars=Math.max(0,stars-0.5);say(t+' ★ −0.5');if(stars<=0)lose('Звёзды магазина закончились')}
 function say(t){msg=t;msgT=110}
@@ -354,7 +1967,7 @@ function drawRating(){
  x.fillText('🏪 Рейтинг: '+rating+' / 1000  ·  🤢 🍎'+bad[0]+' 🥕'+bad[1]+' 🥛'+bad[2]+' 🧀'+bad[3]+' 🗡'+bad[4],450,62);
  x.fillStyle='rgba(255,255,255,.2)';x.fillRect(262,66,376,5);
  x.fillStyle=rating>700?'#e63946':rating>300?'#ffb703':'#52b788';x.fillRect(262,66,376*rating/1000,5)}
-function restart(){if(over)reset(hard?true:hw?'w':kid?'k':deb?'d':rival?'r':false)}
+function restart(){if(NET&&NET.active){NET.toMenu();return}if(over)reset(hard?true:hw?'w':kid?'k':deb?'d':rival?'r':false)}
 function reject(){
  if(pmenu&&inside(M)){pmenu=false;say('Меню закрыто');return}
  if(!inside(L)||over||paused)return;
@@ -389,6 +2002,7 @@ function act(k){
  if(k<5){const ix=k,it=items[ix];if(hard&&!inside(R)){say('Hard Mode: доставки нет — покупай в правом магазине');return}const pr=kid?1:hard?it.out:(inside(R)?it.buy:it.out);
   if(money>=pr){money-=pr;inv[ix]++;say('Куплено: '+it.n+' −$'+pr);debBuy(ix,it)}else say('Не хватает денег! Нужно $'+pr)}
  else if(!inside(R))say('Это можно купить только в правом магазине');
+ else if(NET&&NET.active&&k==8)NET.buyEnd();
  else if(rival&&k==7){spoilOn=!spoilOn;say(spoilOn?'🤢 Режим порчи ВКЛ: жми 1–5, чтобы испортить товар':'Режим порчи выключен')}
  else if(rival&&k==8){if(money<20000)say('Бомба стоит $20000 — не хватает денег!');else{money-=20000;say('💣 БАБАХ!');rivalWin('bomb')}}
  else if(k==5){
@@ -408,7 +2022,7 @@ addEventListener('keydown',e=>{if(how.style.display==='flex'||achm.style.display
  if(e.code=='KeyV')respawn();
  if(e.code=='KeyF')sellBad();
  if(e.code=='KeyQ'||e.code=='KeyX')reject();
- if(e.code=='Escape')menuShow(!paused);
+ if(e.code=='Escape')menuShow(menu.style.display==='none');
  const m=e.code.match(/^(Digit|Numpad)([1-9])$/);if(m)act(+m[2]-1)});
 addEventListener('keyup',e=>keys[e.code]=false);
 const hold=(id,k)=>{const b=document.getElementById(id);
@@ -778,7 +2392,7 @@ bf.onclick=sellBad;rs.onclick=restart;
 setLabels();try{localStorage.removeItem('shoplang')}catch(e){}
 const fmtM=n=>n>=1e15?n.toExponential(2).replace('e+','e'):String(n);
 function draw(){
- {const rt=kid?'✨ Возродиться — бесплатно':'✨ Возродиться — $500';if(rvLast!==rt){rvLast=rt;rv.textContent=rt}}rv.style.display=over=='lose'&&kid?'inline-block':'none';rs.style.display=over=='lose'?'inline-block':'none';tl.style.visibility=tr.style.visibility=tj.style.visibility=(over&&!editing)?'hidden':'visible';
+ {const rt=kid?'✨ Возродиться — бесплатно':'✨ Возродиться — $500';if(rvLast!==rt){rvLast=rt;rv.textContent=rt}}rv.style.display=over=='lose'&&kid?'inline-block':'none';rs.style.display=(over=='lose'||(over&&NET&&NET.active))?'inline-block':'none';tl.style.visibility=tr.style.visibility=tj.style.visibility=(over&&!editing)?'hidden':'visible';
  x.clearRect(0,0,900,420);
  const gn=!gfxOld&&cityCv&&worldCv;
  if(gn)x.drawImage(cityCv,-Math.round(cam*0.5),0);else{x.fillStyle='#87c4e8';x.fillRect(0,0,900,420)}
@@ -790,6 +2404,7 @@ function draw(){
  shop(L,'ПРОДАЖА','#d9a066');shop(R,'ПОКУПКА','#7fb685');shop(C,'КАЗИНО','#6a4c93',true);shop(K,'КЛИКЕР','#ff9ccf','clk');shop(M,'ДОМ МАГИИ','#5a3d8a','magic');cauldron();customer();}
  
  {const by=BLK.y-(bump>0?4:0);if(gn)drawBlock(by);else{x.fillStyle='#ffb703';x.fillRect(BLK.x,by,BLK.w,BLK.h);x.strokeStyle='#7a4a00';x.lineWidth=3;x.strokeRect(BLK.x,by,BLK.w,BLK.h);x.fillStyle='#7a4a00';x.font='bold 18px system-ui';x.textAlign='center';x.fillText('?',BLK.x+20,by+19)}}
+ if(NET&&NET.active)NET.drawOpp(x);
  if(!debActive(23)){x.save();x.translate(p.x,p.y);x.scale(sc,sc);sq(x,0,0,skin.c,skin.e,skin.m,skin.g);x.restore()}
  if(!noPop){sellPanel();if(inside(R))buyPanel();if(inside(C))casinoPanel();if(inside(K))clickPanel();if(inside(M))magicPanel()}
  x.restore();
@@ -798,13 +2413,16 @@ function draw(){
  x.fillText('🍎'+inv[0]+'  🥕'+inv[1]+'  🥛'+inv[2]+'  🧀'+inv[3]+'  🗡'+inv[4]+'   📢 ур.'+ad+'  👟 ур.'+spLvl(),450,44);
  x.textAlign='left';x.font='12px system-ui';fx.forEach((e,i)=>{x.fillStyle='#000a';x.fillRect(6,6+i*20,190,18);x.fillStyle='#fff';x.fillText(FXN[e.k]+'  '+fmt(Math.ceil(e.t)),12,19+i*20)});if(hw){const i=fx.length;x.fillStyle='#000a';x.fillRect(6,6+i*20,190,18);x.fillStyle='#ffb347';x.fillText('🎃 Новый эффект через '+fmt(Math.ceil(hwT)),12,19+i*20)}if(deb)drawDeb();x.textAlign='center';
  if(rival)drawRating();else{x.fillStyle='#ffd23f';x.fillText('Магазин: '+starTxt()+' | чаевые '+(hard?'нет':(tipRange()[0]+tipBonus())+'…'+(tipRange()[1]+tipBonus())+'%')+' | отказы '+(hard?'1 = конец':rej+'/3'),450,62);}
+ if(NET&&NET.active)NET.drawHud(x);
  x.font='12px system-ui';x.fillStyle='#fff';x.fillText((hard?'Hard Mode: доставки нет, товары только в правом магазине':'Вне магазина дороже: 1–5 = $'+items.map(i=>i.out).join(' / $'))+'   |   ⭐8 справа: $'+starPrice(),450,G+50);
  if(msgT>0){x.font='bold 15px system-ui';x.fillStyle='#000a';x.fillRect(240,366,420,26);x.fillStyle='#fff';x.fillText(msg,450,385)}
  if(over){x.fillStyle='#000d';x.fillRect(0,0,900,420);x.fillStyle='#fff';x.textAlign='center';x.font='bold 36px system-ui';
-  x.fillText(over=='win'?'🏁 Ты купил конец игры!':'💀 Игра проиграна',450,190);x.font='16px system-ui';
+  if(NET&&NET.active)NET.drawOver(x);else{x.fillText(over=='win'?'🏁 Ты купил конец игры!':'💀 Игра проиграна',450,190);x.font='16px system-ui';
   x.fillText((over=='win'?(hard?'Hard Mode пройден!'+(newAch.includes('hard')?' Демон разблокирован':''):hw?'Хеллоуинский режим пройден! 🎃':kid?'Детский режим пройден! 🧒':deb?'Режим с дебафами пройден! 🌀':rival?'Магазин конкурента обанкротился! 💥':'Победа!'+(newAch.includes('normal')?' Крипер разблокирован':'')):why)+'  ⏱ '+fmt(tm),450,225);x.fillText(over=='lose'?(!kid?'Возрождения в этом режиме нет — R или «Ресет», чтобы начать сначала':'R — начать заново   |   V / кнопка «Возродиться» — продолжить '+(kid?'бесплатно':'за $500')):'Нажми R, чтобы начать заново',450,255);
   if(over=='win'&&lastTime>0)x.fillText('⏱ '+fmtT(lastTime)+(newRec?'  —  новый рекорд! 🏆':'  —  рекорд: '+fmtT(lastBest)),450,285);
   if(over=='lose'&&msgT>0){x.fillStyle='#ff8080';x.fillText(msg,450,315)}
-  }}
+  }}}
 (function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(!paused)update(dt);draw();requestAnimationFrame(loop)})(performance.now());
 menuRender();
+</script>
+</body></html>
