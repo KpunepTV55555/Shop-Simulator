@@ -808,34 +808,3 @@ function draw(){
   }}
 (function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(!paused)update(dt);draw();requestAnimationFrame(loop)})(performance.now());
 menuRender();
-
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f1ec;--fg:#222;--btn:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1c20;--fg:#eee;--btn:#2c2e35}}
-:root[data-theme="dark"]{--bg:#1b1c20;--fg:#eee;--btn:#2c2e35}
-html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,Arial,sans-serif}
-body{display:flex;flex-direction:column;align-items:center;padding:8px}
-h1{margin:6px 0;font-size:22px}
-canvas#c{max-width:100%;height:auto;border-radius:8px;background:#87c4e8}
-.ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
-button{font-size:16px;padding:9px 13px;border:1px solid #888;border-radius:8px;background:var(--btn);color:var(--fg);touch-action:manipulation;cursor:pointer}
-p{font-size:13px;margin:6px;text-align:center;opacity:.8}
-#menu{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:5;padding:12px}
-#menu .card{max-height:92vh;overflow:auto;background:var(--bg);border-radius:14px;padding:20px;max-width:420px;width:100%;text-align:center}
-#menu h2{margin:0 0 4px;font-size:30px}
-.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
-.sw{width:32px;height:32px;padding:0;border-radius:6px;border:2px solid #888}
-.sw.on,.eb.on,#mt.on,#gt.on{outline:3px solid #3a86ff}
-#start{font-size:20px;padding:12px 34px;background:#3a86ff;color:#fff;border-color:#3a86ff;margin-top:10px}
-input{font-size:16px;padding:10px;border-radius:8px;border:1px solid #888;width:100%;box-sizing:border-box;margin:5px 0;background:var(--btn);color:var(--fg)}
-#how .card{background:var(--bg);border-radius:14px;padding:20px;max-width:360px;width:100%;text-align:center}
-#how h3{margin:0 0 8px;font-size:22px}
-#how button{margin:4px 2px}
-#wrap{position:relative;display:inline-block;max-width:100%;line-height:0}
-canvas#c{touch-action:none}
-.arr{position:absolute;bottom:14px;width:43px;height:32px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);border-radius:6px;color:rgba(255,255,255,.9);font-size:14px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1;cursor:pointer}
-#how .card{max-width:480px;text-align:left;max-height:88vh;overflow:auto}
-#how h4{margin:12px 0 4px;font-size:15px}#how p,#how li{font-size:13px;margin:3px 0}#how ul{margin:4px 0;padding-left:18px}
-.arr.edit{outline:2px dashed #fff;background:rgba(255,255,255,.5);cursor:move}
-#achm .card,#cred .card,#altm .card,#setm .card,#hwCh .card,#debCh .card,#rivalIntro .card{background:var(--bg);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:88vh;overflow:auto}
-#achm h3,#cred h3,#altm h3,#setm h3,#hwCh h3,#debCh h3,#rivalIntro h3{margin:0 0 6px;text-align:center;font-size:22px}#achm h4{margin:12px 0 4px;font-size:15px}
-.ctl button{touch-action:none}
