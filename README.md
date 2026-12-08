@@ -95,6 +95,10 @@ canvas#c{touch-action:none}
 <div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">О проекте</div>
 <div class="row"><button id="credBtn">👥 Над игрой работали</button></div>
 <div class="row"><a id="tgLink" href="https://t.me/Shop_Simulator" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-size:16px;padding:9px 13px;border:1px solid #888;border-radius:8px;background:var(--btn);color:var(--fg);text-decoration:none;cursor:pointer">✈ Телеграм канал</a></div>
+<div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Коды</div>
+<div class="row"><input id="codeIn" type="text" placeholder="Введи код" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:220px"><button id="codeBtn">OK</button></div>
+<div id="codeMsg" style="min-height:18px;font-size:13px;font-weight:bold"></div>
+<div class="row"><button id="cheatBtn" style="display:none">🛠 Чит меню</button></div>
 </div></div>
 <div id="how" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
 <h3 style="text-align:center">📖 Как играть</h3>
@@ -212,6 +216,280 @@ canvas#c{touch-action:none}
 <button id="ctlJ">Прыжок: весь экран</button><button id="ctlReset">↺ По умолчанию</button><button id="ctlOk" style="background:#3a86ff;color:#fff;border-color:#3a86ff">✔ Готово</button>
 <div style="width:100%;text-align:center;opacity:.8">Перетащи кнопки в нужное место</div></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/*
+ * Секретные коды и чит-меню.
+ *
+ * В исходнике нет самих кодов: хранятся только соль и «хэш от хэша». Код проходит
+ * 20 000 раундов SHA-256 (медленный перебор), результат проверяется по второму хэшу.
+ * Токен чит-меню (результат раундов) сохраняется на устройстве; подделать его, не зная
+ * кода, нельзя: в исходнике лежит только хэш токена.
+ *
+ * Важно: браузерную игру нельзя защитить полностью. Кто умеет открыть консоль, может
+ * вызвать grant(...) напрямую. Эти коды прячут секреты от случайного чтения исходника.
+ */
+(function () {
+  'use strict';
+
+  const SALT = 'shopsim-code-v1';
+  const ROUNDS = 20000;
+  const CODES = {
+    hacker: '3d22bb649ee635fba803f09b929cb49fef223d48079ab73549aac297997d52ec',
+    cheat: 'bd967b8742889ffd842373410c4d399cc5259d62bfc52e366309bb52803db849'
+  };
+  const KEY_TOKEN = 'shopck', KEY_FACES = 'shopcf', KEY_TRANSPORT = 'shoptransport', KEY_BADGE = 'shopbadge';
+  // Публичный ключ Ed25519 для проверки золотой галочки (приватный выводится только из чит-кода).
+  const BADGE_PUB = '2c9e44445fa37a2d0a57b25388b3dc8be1b3cbda39a38fe36ef1b0bc79c75df7';
+
+  /*SHA-BEGIN*/
+  const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  const ror = (x, n) => (x >>> n) | (x << (32 - n));
+  const W = new Uint32Array(64);
+  /** SHA-256: Uint8Array -> Uint8Array(32). */
+  function sha256(msg) {
+    const l = msg.length, n = ((l + 9 + 63) >> 6) << 6;
+    const b = new Uint8Array(n);
+    b.set(msg); b[l] = 0x80;
+    const dv = new DataView(b.buffer);
+    dv.setUint32(n - 8, Math.floor(l * 8 / 0x100000000));
+    dv.setUint32(n - 4, (l * 8) >>> 0);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = ror(W[i - 15], 7) ^ ror(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = ror(W[i - 2], 17) ^ ror(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      let a = h0, bb = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ror(e, 6) ^ ror(e, 11) ^ ror(e, 25), ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+        const S0 = ror(a, 2) ^ ror(a, 13) ^ ror(a, 22), mj = (a & bb) ^ (a & c) ^ (bb & c);
+        const t2 = (S0 + mj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + bb) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+      h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, i) => ov.setUint32(i * 4, v));
+    return out;
+  }
+  const hex = u8 => Array.from(u8, x => x.toString(16).padStart(2, '0')).join('');
+  const utf8 = s => new TextEncoder().encode(s);
+  /** Медленное производное от кода (токен). */
+  function derive(code) {
+    const key = utf8(SALT + code);
+    let h = new Uint8Array(0);
+    for (let i = 0; i < ROUNDS; i++) {
+      const m = new Uint8Array(h.length + key.length);
+      m.set(h); m.set(key, h.length);
+      h = sha256(m);
+    }
+    return hex(h);
+  }
+  const check = token => hex(sha256(utf8(token)));
+  /*SHA-END*/
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- состояние чит-меню ---------- */
+  let unlocked = check(store.get(KEY_TOKEN) || '') === CODES.cheat;
+  const faces = new Set((() => { try { return JSON.parse(store.get(KEY_FACES)) || []; } catch (e) { return []; } })());
+
+  /* ---------- золотая галочка ---------- */
+  const unhex = s => Uint8Array.from(s.match(/../g) || [], h => parseInt(h, 16));
+  const PKCS8 = unhex('302e020100300506032b657004220420');
+  const ED = { name: 'Ed25519' };
+  /** Подпись сообщения ключом чит-кода (Ed25519). Без разблокированного чит-меню отклоняется. */
+  async function signBadge(m) {
+    if (!unlocked) throw new Error('locked');
+    const seed = unhex(store.get(KEY_TOKEN));
+    const pk = new Uint8Array(PKCS8.length + seed.length);
+    pk.set(PKCS8); pk.set(seed, PKCS8.length);
+    const key = await crypto.subtle.importKey('pkcs8', pk, ED, false, ['sign']);
+    return hex(new Uint8Array(await crypto.subtle.sign(ED, key, utf8(m))));
+  }
+  async function verifyBadge(m, sig) {
+    try {
+      if (typeof sig !== 'string' || !/^[0-9a-f]{128}$/.test(sig)) return false;
+      const key = await crypto.subtle.importKey('raw', unhex(BADGE_PUB), ED, false, ['verify']);
+      return await crypto.subtle.verify(ED, key, unhex(sig), utf8(m));
+    } catch (e) { return false; }
+  }
+  /** Спрайт золотой галочки (рисуется кодом, а не текстом/эмодзи): печать с блеском и белой галочкой. */
+  function drawBadge(g, cx, cy, r) {
+    g.save();
+    const gr = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    gr.addColorStop(0, '#fff3a6'); gr.addColorStop(0.5, '#ffc400'); gr.addColorStop(1, '#c98200');
+    g.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, rr = i % 2 ? r * 0.86 : r;
+      g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fillStyle = gr; g.fill();
+    g.lineWidth = Math.max(1, r * 0.12); g.strokeStyle = '#9a6200'; g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.3; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(cx - r * 0.42, cy + r * 0.02); g.lineTo(cx - r * 0.1, cy + r * 0.36); g.lineTo(cx + r * 0.44, cy - r * 0.32);
+    g.stroke();
+    g.restore();
+  }
+  /** <canvas> со спрайтом для DOM (заставка матча). */
+  function badgeCanvas(px) {
+    const c = document.createElement('canvas');
+    c.width = c.height = px * 2;
+    c.style.cssText = 'width:' + px + 'px;height:' + px + 'px;vertical-align:middle;margin-left:4px';
+    drawBadge(c.getContext('2d'), px, px, px * 0.92);
+    return c;
+  }
+
+  window.CHEAT = {
+    badgeOn() { return unlocked && store.get(KEY_BADGE) === '1'; },
+    signBadge, verifyBadge, drawBadge, badgeCanvas,
+    /** Лицо выдано чит-меню (работает только при разблокированном чит-меню). */
+    faceOk(e) { return unlocked && faces.has(e); },
+    /** 'auto' | 'claude' | 'peerjs' — где работает мультиплеер. */
+    transport() { return unlocked && ['claude', 'peerjs'].includes(store.get(KEY_TRANSPORT)) ? store.get(KEY_TRANSPORT) : 'auto'; }
+  };
+
+  /* ---------- ввод кода ---------- */
+  const input = $('codeIn'), btn = $('codeBtn'), msg = $('codeMsg'), cheatBtn = $('cheatBtn');
+  let lastTry = 0;
+  const say = (t, ok) => { msg.textContent = t; msg.style.color = ok ? '#2a9d3f' : '#e63946'; };
+
+  function submit() {
+    const code = input.value.trim();
+    if (!code) return;
+    const now = Date.now();
+    if (now - lastTry < 1500) { say('Не так быстро.'); return; }
+    lastTry = now;
+    const token = derive(code), h = check(token);
+    input.value = '';
+    if (h === CODES.hacker) {
+      grant('hacker');
+      say('Код принят!', true);
+    } else if (h === CODES.cheat) {
+      store.set(KEY_TOKEN, token);
+      unlocked = true;
+      refresh();
+      say('Код принят! Появилась кнопка «Чит меню».', true);
+    } else {
+      say('Неверный код.');
+    }
+  }
+
+  function refresh() { cheatBtn.style.display = unlocked ? 'inline-block' : 'none'; }
+
+  input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') submit(); });
+  input.addEventListener('keyup', e => e.stopPropagation());
+  btn.onclick = submit;
+
+  /* ---------- чит-меню ---------- */
+  const modal = document.createElement('div');
+  modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px';
+  modal.innerHTML =
+    '<div class="card" style="text-align:center">' +
+    '<h3>🛠 Чит меню</h3>' +
+    '<div><b>Достижение</b></div>' +
+    '<div class="row"><select id="chAch"></select></div>' +
+    '<div class="row"><button id="chAchGo">Выдать достижение</button><button id="chAchDel">Забрать достижение</button></div>' +
+    '<div class="row"><button id="chAchAll">Выдать все</button><button id="chAchNone">Забрать все</button></div>' +
+    '<div><b>Иконка (лицо)</b></div>' +
+    '<div class="row"><select id="chFace"></select></div>' +
+    '<div class="row"><button id="chFaceGo">Выдать иконку</button><button id="chFaceDel">Убрать иконку</button></div>' +
+    '<div><b>Где работает мультиплеер</b></div>' +
+    '<div class="row"><button data-t="auto">Авто</button><button data-t="claude">Claude</button><button data-t="peerjs">GitHub (PeerJS)</button></div>' +
+    '<div><b>Золотая галочка у ника</b></div>' +
+    '<div class="row"><button id="chBadge"></button></div>' +
+    '<div id="chMsg" style="min-height:18px;font-size:13px;font-weight:bold"></div>' +
+    '<button id="chClose">Закрыть</button></div>';
+  document.body.appendChild(modal);
+  const chMsg = text => { $('chMsg').textContent = text; };
+
+  function openCheat() {
+    if (!unlocked) return;
+    const sa = $('chAch'), sf = $('chFace');
+    if (!sa.options.length) {
+      ACHS.forEach(a => sa.add(new Option(a.n, a.id)));
+      EYES.forEach((n, i) => { if (i !== 6 && i !== 8) sf.add(new Option(n, String(i))); });
+    }
+    markTransport();
+    markBadge();
+    chMsg('');
+    modal.style.display = 'flex';
+  }
+  function markTransport() {
+    const cur = window.CHEAT.transport();
+    modal.querySelectorAll('[data-t]').forEach(b => { b.style.outline = b.dataset.t === cur ? '3px solid #3a86ff' : ''; });
+  }
+
+  function markBadge() { $('chBadge').textContent = 'Галочка для других игроков: ' + (window.CHEAT.badgeOn() ? 'вкл' : 'выкл'); }
+  $('chBadge').onclick = () => {
+    store.set(KEY_BADGE, window.CHEAT.badgeOn() ? '0' : '1');
+    markBadge();
+    chMsg('Галочка видна соперникам со следующего матча');
+  };
+  cheatBtn.onclick = openCheat;
+  $('chClose').onclick = () => { modal.style.display = 'none'; };
+  $('chAchGo').onclick = () => { const id = $('chAch').value; grant(id); chMsg('Выдано: ' + $('chAch').selectedOptions[0].text); };
+  $('chAchAll').onclick = () => { ACHS.forEach(a => grant(a.id)); chMsg('Выданы все достижения'); };
+  /** Забрать достижение (и не дать ему вернуться из старых ключей localStorage). */
+  function revoke(id) {
+    if (!ach.has(id)) return false;
+    ach.delete(id);
+    if (id === 'normal') store.del('shopwon');
+    if (id === 'hard') store.del('shophard');
+    return true;
+  }
+  function afterRevoke() {
+    saveAch();
+    menuRender();                                   // снимает лицо, если оно больше недоступно
+    if ($('achm').style.display === 'flex') achRender();
+  }
+  $('chAchDel').onclick = () => {
+    const id = $('chAch').value, name = $('chAch').selectedOptions[0].text;
+    chMsg(revoke(id) ? 'Забрано: ' + name : 'Этого достижения у тебя нет');
+    afterRevoke();
+  };
+  $('chAchNone').onclick = () => { ACHS.forEach(a => revoke(a.id)); afterRevoke(); chMsg('Все достижения забраны'); };
+  $('chFaceDel').onclick = () => {
+    const i = +$('chFace').value, aid = FACE_ACH[i];
+    const had = faces.delete(i);
+    if (had) store.set(KEY_FACES, JSON.stringify(Array.from(faces)));
+    let text;
+    if (aid && revoke(aid)) text = 'Иконка «' + EYES[i] + '» убрана вместе с достижением «' + ACHS.find(a => a.id === aid).n + '»';
+    else if (had) text = 'Иконка «' + EYES[i] + '» убрана';
+    else text = aid ? 'Этой иконки у тебя нет' : 'Эта иконка доступна всем, убрать её нельзя';
+    afterRevoke();
+    chMsg(text);
+  };
+  $('chFaceGo').onclick = () => {
+    const i = +$('chFace').value;
+    faces.add(i);
+    store.set(KEY_FACES, JSON.stringify(Array.from(faces)));
+    skin.e = i;
+    menuRender();
+    chMsg('Иконка выдана и надета: ' + EYES[i]);
+  };
+  modal.querySelectorAll('[data-t]').forEach(b => {
+    b.onclick = () => { store.set(KEY_TRANSPORT, b.dataset.t); markTransport(); chMsg('Мультиплеер: ' + b.textContent + ' (действует со следующего поиска)'); };
+  });
+  ['keydown', 'keyup'].forEach(ev => modal.addEventListener(ev, e => {
+    e.stopPropagation();
+    if (ev === 'keydown' && e.key === 'Escape') modal.style.display = 'none';
+  }));
+
+  refresh();
+})();
+</script>
 <script>
 /*
  * Shopy — бот для соревновательного режима Shop Simulator.
@@ -515,12 +793,17 @@ canvas#c{touch-action:none}
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
 
+  /** Ник: только буквы, цифры, пробел и _ . ' - (без эмодзи и символов, чтобы галочку нельзя было «нарисовать» текстом). */
+  const cleanNickText = s => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NICK_MAX);
+  const rndHex = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+  const myBadge = () => !!(window.CHEAT && window.CHEAT.badgeOn());
+
   /* ===================== профиль (хранится на устройстве) ===================== */
   let myRating = (() => {
     const n = parseInt(store.get(KEY_RATING, ''), 10);
     return Number.isFinite(n) ? Math.max(0, n) : RATING_START;
   })();
-  let myNick = store.get(KEY_NICK, '');
+  let myNick = cleanNickText(store.get(KEY_NICK, ''));
   let ratingOn = store.get(KEY_RATE_ON, '1') !== '0';
 
   /** Рейтинг хранится на устройстве (localStorage). */
@@ -548,7 +831,7 @@ canvas#c{touch-action:none}
     pendingEv: null,   // моё событие, на которое ждём ответ: 'win' | 'dead'
     conn: null, hostPeer: null, peers: [],
     opp: null, ratingActive: false, result: null, deathWhy: '',
-    bot: null, botLast: 0,
+    bot: null, botLast: 0, room: null, roomUnsub: null, roomTimer: null,
     loop: null, introTimer: null, lastRx: 0
   };
   let searchId = 0;
@@ -629,7 +912,7 @@ canvas#c{touch-action:none}
 
   /* ===================== профиль → сеть ===================== */
   function readNick() {
-    let n = $('pvpNick').value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, NICK_MAX);
+    let n = cleanNickText($('pvpNick').value);
     if (!n) n = 'Игрок' + (100 + Math.floor(Math.random() * 900));
     myNick = n;
     $('pvpNick').value = n;
@@ -637,16 +920,16 @@ canvas#c{touch-action:none}
     return n;
   }
   function myHi() {
-    return { t: 'hi', v: PROTO, nick: myNick, rating: myRating, rOn: ratingOn,
+    return { t: 'hi', v: PROTO, n: S.nonce, nick: myNick, rating: myRating, rOn: ratingOn,
       skin: { c: skin.c, e: skin.e, m: skin.m, g: skin.g } };
   }
   function cleanProfile(d) {
     if (!d || d.v !== PROTO) return null;
-    const nick = String(d.nick || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, NICK_MAX) || 'Игрок';
+    const nick = cleanNickText(d.nick) || 'Игрок';
     const rating = Number.isFinite(d.rating) ? Math.max(0, Math.min(999999, Math.round(d.rating))) : RATING_START;
     const s = d.skin || {};
     return {
-      nick, rating, rOn: d.rOn !== false,
+      nick, rating, rOn: d.rOn !== false, n: typeof d.n === 'string' && /^[0-9a-f]{16}$/.test(d.n) ? d.n : '',
       skin: {
         c: COLS.includes(s.c) ? s.c : '#ffffff',
         e: Number.isInteger(s.e) && s.e >= 0 && s.e < EYES.length ? s.e : 0,
@@ -768,11 +1051,117 @@ canvas#c{touch-action:none}
     setStatus(text, 'err');
   }
 
-  async function search(slots, label) {
-    if (typeof Peer === 'undefined') { setStatus(NO_PEER, 'err'); return; }
+  /* ===================== Claude-комната (внутри артефакта) ===================== */
+  // В артефакте PeerJS заблокирован, зато есть общая комната зрителей (capability "room").
+  // Всё общение идёт через presence: лобби (q/to/hi), состояние (s) и очередь сообщений (e).
+  let roomP = null;
+  function getRoom() {
+    if (!roomP) {
+      roomP = (async () => {
+        try {
+          if (window.claude && typeof window.claude.use === 'function') {
+            return await Promise.race([window.claude.use('room'), sleep(5000).then(() => null)]);
+          }
+        } catch (e) { /* нет комнаты */ }
+        return null;
+      })();
+    }
+    return roomP;
+  }
+
+  /** Объект с интерфейсом PeerJS-соединения поверх presence комнаты. */
+  function roomConn(room) {
+    const h = {};
+    let seq = 0, out = [], inSeq = 0, sk = 0, lastS = null, closed = false;
+    const c = {
+      open: true,
+      on(ev, f) { (h[ev] = h[ev] || []).push(f); },
+      emit(ev, d) { (h[ev] || []).slice().forEach(f => f(d)); },
+      send(m) {
+        if (closed || m.t === 'hi') return;
+        if (m.t === 's') room.presence({ s: Object.assign({}, m, { k: ++sk }) }).catch(() => {});
+        else { out = out.concat([[++seq, m]]).slice(-8); room.presence({ e: out }).catch(() => {}); }
+      },
+      close() { c.gone(); },
+      gone() { if (!closed) { closed = true; c.open = false; c.emit('close'); } },
+      feed(p) {                                   // presence соперника → события data
+        const pr = p && p.presence;
+        if (closed || !pr) return;
+        if (Array.isArray(pr.e)) pr.e.forEach(en => { if (Array.isArray(en) && en[0] > inSeq) { inSeq = en[0]; c.emit('data', en[1]); } });
+        if (pr.s && pr.s !== lastS) { lastS = pr.s; c.emit('data', pr.s); }
+      }
+    };
+    return c;
+  }
+
+  function searchRoom(room, key, label, id) {
+    S.room = room;
+    setStatus(label + ' (комната Claude)');
+    room.presence({ g: APP_ID, q: key, hi: myHi(), to: null, lock: null, s: null, e: null }).catch(() => {});
+    let conn = null, partnerPeer = null;
+    const evaluate = () => {
+      const peers = room.peers();
+      const me = peers.find(p => p.isMe && p.sameTab);
+      if (!me) return;
+      if (conn) {                                  // матч идёт: передаём данные соперника
+        const p = peers.find(q => q.peer === partnerPeer);
+        // соперник ушёл (закрыл вкладку или покинул матч) — его presence больше не указывает на нас
+        if (p && p.presence && p.presence.to === me.peer) conn.feed(p); else conn.gone();
+        return;
+      }
+      if (id !== searchId) return;
+      const startWith = p => {
+        const prof = cleanProfile(p.presence.hi);
+        if (!prof) return;
+        partnerPeer = p.peer;
+        conn = roomConn(room);
+        conn.on('data', d => route(conn, d));
+        acceptConn(conn, me.peer < p.peer ? 'host' : 'guest', prof);
+      };
+      // 3-й шаг: пара зафиксирована («замок»); ждём, пока соперник зафиксирует нас
+      const lock = me.presence.lock || null;
+      if (lock) {
+        const lp = peers.find(q => q.peer === lock);
+        if (lp && lp.presence && lp.presence.q === key && lp.presence.to === me.peer) {
+          if (lp.presence.lock === me.peer) startWith(lp);   // оба подтвердили — начинаем
+          return;
+        }
+        room.presence({ lock: null }).catch(() => {});       // соперник передумал или ушёл
+      }
+      // sameTab — именно эта вкладка; isMe у ВСЕХ вкладок и устройств того же аккаунта, их отсеивать нельзя
+      const queued = peers.filter(p => p.presence && p.presence.g === APP_ID && p.presence.q === key).length;
+      setStatus(label + ' (комната Claude, в очереди: ' + queued + ')');
+      // 1-й шаг: выбираем наименьшего свободного соперника из той же очереди
+      const want = peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.g === APP_ID &&
+        p.presence.q === key && (!p.presence.lock || p.presence.lock === me.peer) &&
+        (!p.presence.to || p.presence.to === me.peer))
+        .sort((a, b) => (a.peer < b.peer ? -1 : 1))[0] || null;
+      const myTo = me.presence.to || null;
+      if ((want ? want.peer : null) !== myTo) room.presence({ to: want ? want.peer : null }).catch(() => {});
+      // 2-й шаг: выбор взаимный — ставим замок
+      if (want && myTo === want.peer && want.presence.to === me.peer) {
+        room.presence({ lock: want.peer }).catch(() => {});
+      }
+    };
+    S.roomUnsub = room.onPeers(evaluate, e => { if (id === searchId) fail({ type: (e && e.code) || 'room' }); });
+    clearInterval(S.roomTimer);
+    S.roomTimer = setInterval(evaluate, 300);        // страховка: не ждём события onPeers после собственных изменений
+    evaluate();
+  }
+
+  async function search(slots, label, key) {
     resetNet();
+    S.nonce = rndHex();
     const id = ++searchId;
     setBusy(true);
+    setStatus('Подключаемся…');
+    // Транспорт: в артефакте Claude — комната, на GitHub — PeerJS (чит-меню может выбрать вручную)
+    const mode = (window.CHEAT && window.CHEAT.transport()) || 'auto';
+    const room = mode === 'peerjs' ? null : await getRoom();
+    if (id !== searchId) return;
+    if (room) { searchRoom(room, key, label, id); return; }
+    if (mode === 'claude') { setBusy(false); setStatus('Режим «Claude»: комната артефакта здесь недоступна (открой игру в Claude как зритель артефакта).', 'err'); return; }
+    if (typeof Peer === 'undefined') { setBusy(false); setStatus(NO_PEER, 'err'); return; }
     setStatus(label);
     let rot = 0, taken = 0;
     try {
@@ -800,6 +1189,7 @@ canvas#c{touch-action:none}
           return;
         } catch (e) {
           if (e && e.type === 'unavailable-id') {      // слот только что заняли — пробуем снова
+            setStatus(label + ' — слот занят, но соединиться не удаётся (идёт повтор). Проверь VPN/сеть.');
             if (++taken >= 2) { rot++; taken = 0; }
             await sleep(250 + Math.random() * 450);
             continue;
@@ -828,17 +1218,18 @@ canvas#c{touch-action:none}
     readNick();
     const slots = [];
     for (let i = 0; i < LOBBY_SLOTS; i++) slots.push(APP_ID + '-q' + i);
-    search(slots, 'Ищем соперника…');
+    search(slots, 'Ищем соперника…', 'random');
   }
   function startRoom() {
     const code = $('pvpCode').value.trim();
     if (!/^\d{5}$/.test(code)) { setStatus('Код комнаты — ровно 5 цифр.', 'err'); return; }
     readNick();
-    search([APP_ID + '-r' + code], 'Комната ' + code + ': ждём второго игрока…');
+    search([APP_ID + '-r' + code], 'Комната ' + code + ': ждём второго игрока…', 'room:' + code);
   }
   function startBot() {
     readNick();
     cleanupMatch();
+    S.nonce = rndHex();
     S.mode = 'bot'; S.role = 'host';
     beginMatch({ nick: 'Shopy', rating: BOT_RATING, rOn: false, skin: BOT_SKIN, bot: true });
   }
@@ -848,16 +1239,37 @@ canvas#c{touch-action:none}
     searchId++;                                        // поиск окончен
     closeModal();
     setBusy(false);
-    const o = Object.assign({}, prof, { x: 330, y: 332, z: 1, dx: 330, dy: 332, dz: 1, stars: 1, money: 10 });
+    const o = Object.assign({}, prof, { x: 330, y: 332, z: 1, dx: 330, dy: 332, dz: 1, stars: 1, money: 10, badge: false });
     S.opp = o;
     S.ratingActive = S.mode === 'net' && (ratingOn || prof.rOn);   // не меняется, только если выключено у обоих
     S.started = false; S.settled = false; S.decided = false;
     S.pendingEv = null; S.result = null; S.deathWhy = '';
     reset('p');                                        // новая обычная игра (хук NET.reset(true))
+    [0, 1500, 4000].forEach(ms => setTimeout(() => sendBadge(o), ms));   // повторы: соперник мог ещё не войти в матч
     S.active = true;
     paused = true;                                     // стоим, пока идёт заставка
     $('menu').style.display = 'none';
     showIntro();
+  }
+
+  /** Подтверждение золотой галочки: подпись Ed25519 под одноразовыми значениями этого матча. */
+  async function sendBadge(o) {
+    const C = window.CHEAT;
+    if (S.mode !== 'net' || S.opp !== o || !C || !C.badgeOn() || !o.n) return;
+    try {
+      const sig = await C.signBadge('shopsim-badge|' + o.n + '|' + S.nonce + '|' + myNick);
+      if (S.opp === o && S.conn) send({ t: 'bd', sig });
+    } catch (e) { /* Ed25519 не поддерживается браузером */ }
+  }
+
+  function refreshIntroBadges() {
+    const C = window.CHEAT;
+    [['pvpIn0', myBadge()], ['pvpIn1', !!(S.opp && S.opp.badge)]].forEach(([id, on]) => {
+      const el = $(id), old = el.querySelector('canvas');
+      el.style.color = on ? NICK_GOLD : (id === 'pvpIn0' ? NICK_ME : NICK_OPP);
+      if (old) old.remove();
+      if (on && C) el.appendChild(C.badgeCanvas(16));
+    });
   }
 
   function drawIcon(cv, sk) {
@@ -873,6 +1285,7 @@ canvas#c{touch-action:none}
     drawIcon($('pvpIc1'), S.opp.skin);
     $('pvpIn0').textContent = myNick;
     $('pvpIn1').textContent = S.opp.nick;
+    refreshIntroBadges();
     $('pvpIr0').textContent = '🏆 Рейтинг: ' + myRating;
     $('pvpIr1').textContent = '🏆 Рейтинг: ' + S.opp.rating;
     $('pvpINote').textContent = S.mode === 'bot' ? '🤖 Матч с ботом — рейтинг не меняется'
@@ -952,6 +1365,14 @@ canvas#c{touch-action:none}
       case 'go':
         if (S.role === 'guest') startGame();
         break;
+      case 'bd': {
+        const o = S.opp, C = window.CHEAT;
+        if (!o || !o.n || o.badge || !C) break;
+        C.verifyBadge('shopsim-badge|' + S.nonce + '|' + o.n + '|' + o.nick, d.sig).then(ok => {
+          if (ok && S.opp === o) { o.badge = true; refreshIntroBadges(); }
+        });
+        break;
+      }
       case 'ev':
         if (S.role === 'host') hostDecide(d.k === 'win' ? 'win' : 'dead', 'opp');
         break;
@@ -1019,6 +1440,9 @@ canvas#c{touch-action:none}
     const ps = S.peers;
     S.peers = [];
     setTimeout(() => ps.forEach(q => { try { q.destroy(); } catch (e) { /* ignore */ } }), 400);
+    clearInterval(S.roomTimer);
+    if (S.roomUnsub) { try { S.roomUnsub(); } catch (e) { /* ignore */ } S.roomUnsub = null; }
+    if (S.room) { try { S.room.presence({ q: null, to: null, lock: null, hi: null, s: null, e: null }).catch(() => {}); } catch (e) { /* ignore */ } S.room = null; }
     S.conn = null; S.hostPeer = null;
   }
 
@@ -1039,7 +1463,7 @@ canvas#c{touch-action:none}
   }
 
   /* ===================== рисование ===================== */
-  function label(g, text, cx, y, color) {
+  function label(g, text, cx, y, color, badge) {
     g.save();
     g.textAlign = 'center';
     g.font = 'bold 11px system-ui';
@@ -1048,11 +1472,14 @@ canvas#c{touch-action:none}
     g.strokeText(text, cx, y);
     g.fillStyle = color;
     g.fillText(text, cx, y);
+    if (badge && window.CHEAT) window.CHEAT.drawBadge(g, cx + g.measureText(text).width / 2 + 8, y - 4, 6.5);
     g.restore();
   }
 
-  /** Ник Shopy белый, ники живых игроков — жёлтые. */
-  const nickColor = o => (o.bot ? '#ffffff' : '#ffd23f');
+  /** Цвета ников: соперник белый, ты зелёный, обладатель золотой галочки — золотой (виден всем). */
+  const NICK_GOLD = '#ffcc1a', NICK_ME = '#4cff72', NICK_OPP = '#ffffff';
+  const nickColor = o => (o.badge ? NICK_GOLD : NICK_OPP);
+  const myNickColor = () => (myBadge() ? NICK_GOLD : NICK_ME);
 
   function drawOpp(g) {
     const o = S.opp;
@@ -1066,8 +1493,8 @@ canvas#c{touch-action:none}
     sq(g, 0, 0, o.skin.c, o.skin.e, o.skin.m, o.skin.g);
     g.restore();
     if (!noNicks) {
-      label(g, o.nick, o.dx + 14 * o.dz, o.dy - 6, nickColor(o));
-      label(g, myNick, p.x + p.w / 2, p.y - 6, '#ffffff');
+      label(g, o.nick, o.dx + 14 * o.dz, o.dy - 6, nickColor(o), o.badge);
+      label(g, myNick, p.x + p.w / 2, p.y - 6, myNickColor(), myBadge());
     }
   }
 
@@ -1082,7 +1509,9 @@ canvas#c{touch-action:none}
     g.textAlign = 'left';
     g.font = 'bold 13px system-ui';
     g.fillStyle = nickColor(o);
-    g.fillText((o.bot ? '🤖 ' : '') + o.nick, x0 + 44, y0 + 18);
+    const nt = (o.bot ? '🤖 ' : '') + o.nick;
+    g.fillText(nt, x0 + 44, y0 + 18);
+    if (o.badge && window.CHEAT) window.CHEAT.drawBadge(g, x0 + 44 + g.measureText(nt).width + 10, y0 + 13, 7);
     g.font = '11.5px system-ui';
     g.fillStyle = '#fff';
     g.fillText('🏆 ' + o.rating + '   ★' + o.stars.toFixed(1) + '   💰 $' + Math.floor(o.money), x0 + 44, y0 + 36);
@@ -1227,7 +1656,7 @@ const plats=[{x:L.x,y:ROOF,w:L.w},{x:R.x,y:ROOF,w:R.w},{x:C.x,y:ROOF,w:C.w},{x:K
 const p={x:330,y:G-28,w:28,h:28,vx:0,vy:0,on:false};
 const keys={};
 const COLS=['#ffffff','#ff595e','#ff1744','#ff924c','#ff6d00','#ffca3a','#ffeb3b','#c6ff00','#00ff00','#8ac926','#5aa84a','#00e676','#2ec4b6','#18ffff','#1982c4','#2979ff','#6a4c93','#d500f9','#ff7bbf','#f48fb1','#795548','#9aa0a6','#111111'];
-const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый','Магазин','Робот','Мастер','Победитель'];
+const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый','Магазин','Робот','Мастер','Победитель','Хакер'];
 let hardBeaten=false;
 let beaten=false;
 let skin={c:'#ffffff',e:0,m:true,g:null};
@@ -1276,6 +1705,7 @@ function sq(c,px,py,col,es,mo=true,col2=null){
  else if(es==33){c.save();c.fillStyle='#111';c.fillRect(X(5),Y(7),8,8);c.fillRect(X(15),Y(7),8,8);c.fillStyle='#4de1ff';c.fillRect(X(6),Y(8),6,6);c.fillRect(X(16),Y(8),6,6);c.fillStyle='#ffffff';c.fillRect(X(7),Y(9),2,2);c.fillRect(X(17),Y(9),2,2);c.strokeStyle='#555';c.lineWidth=1.5;c.beginPath();c.moveTo(X(14),Y(3.5));c.lineTo(X(14),Y(8));c.stroke();c.fillStyle='#ff3b3b';c.beginPath();c.arc(X(14),Y(2.4),1.9,0,7);c.fill();c.restore()}
  else if(es==34){c.save();c.fillStyle='#ffd23f';c.strokeStyle='#b8860b';c.lineWidth=1;c.beginPath();c.moveTo(X(4),Y(10));c.lineTo(X(4),Y(3));c.lineTo(X(9),Y(6.5));c.lineTo(X(14),Y(1));c.lineTo(X(19),Y(6.5));c.lineTo(X(24),Y(3));c.lineTo(X(24),Y(10));c.closePath();c.fill();c.stroke();c.fillStyle='#e63946';c.beginPath();c.arc(X(14),Y(7),1.3,0,7);c.fill();c.fillStyle=ec;c.fillRect(X(7),Y(13),4,4);c.fillRect(X(17),Y(13),4,4);c.restore()}
  else if(es==35){c.save();c.lineWidth=2;c.strokeStyle=ec;c.beginPath();c.arc(X(9),Y(15),3,P,0);c.stroke();c.beginPath();c.arc(X(19),Y(15),3,P,0);c.stroke();c.fillStyle='#ffd23f';c.strokeStyle='#b8860b';c.lineWidth=1;c.beginPath();c.moveTo(X(10),Y(1));c.lineTo(X(18),Y(1));c.lineTo(X(16.5),Y(6));c.lineTo(X(11.5),Y(6));c.closePath();c.fill();c.stroke();c.fillRect(X(13.2),Y(6),1.6,2.2);c.fillRect(X(11.5),Y(8.2),5,1.4);c.strokeRect(X(11.5),Y(8.2),5,1.4);c.restore()}
+ else if(es==36){c.save();c.fillStyle='#111';c.fillRect(X(3),Y(8),22,8);c.fillStyle='#39ff14';c.fillRect(X(6),Y(10),4,4);c.fillRect(X(18),Y(10),4,4);c.fillStyle='#0a8f08';c.fillRect(X(11),Y(11.5),6,1);c.restore()}
  else if(es==22){const w2=col2||'#ffffff';
   if(mo){c.fillStyle=col;c.fillRect(px,py,28,28);c.strokeStyle='#222';c.lineWidth=2;c.strokeRect(px,py,28,28);c.fillStyle=w2;c.fillRect(px+6.6,py+6.5,14.9,14.9)}
   c.strokeStyle='#111';c.lineWidth=1.5;c.strokeRect(px+7.3,py+7.2,13.5,13.5);
@@ -1315,6 +1745,7 @@ function sq(c,px,py,col,es,mo=true,col2=null){
  else if(es==33){c.lineWidth=1.4;c.strokeRect(X(8),Y(19.5),12,5);c.beginPath();for(let k=1;k<4;k++){c.moveTo(X(8+k*3),Y(19.5));c.lineTo(X(8+k*3),Y(24.5))}c.stroke()}
  else if(es==34)arc(14,20,4.5,.2,P-.2)
  else if(es==35){c.beginPath();c.arc(X(14),Y(19),4.5,0,P);c.closePath();c.fill()}
+ else if(es==36){c.lineWidth=1.6;c.beginPath();c.moveTo(X(9),Y(21));c.lineTo(X(17),Y(21));c.lineTo(X(20),Y(18.5));c.stroke()}
  else if(es==22){}
  else if(es==14){}
  else{cr(2,2,2,1);cr(1,3,4,2);cr(1,5,1,1);cr(4,5,1,1)}}
@@ -1323,17 +1754,17 @@ function menuRender(){if(!canWear(skin.e)||skin.e==6||skin.e==8)skin.e=0;if(!has
  document.querySelectorAll('#cols .sw').forEach(b=>b.classList.toggle('on',b.dataset.c==skin.c));
  document.querySelectorAll('#cols2 .sw').forEach(b=>b.classList.toggle('on',b.dataset.c==skin.g));
  cols2.style.display=skin.g?'flex':'none';gt.textContent=(hasAch('tg')?'':'🔒 ')+'Градиент: '+(skin.g?'вкл (выбери 2-й цвет)':'выкл');altBtn.textContent=(hasAch('normal')?'':'🔒 ')+'🎭 Альтернативные режимы';gt.classList.toggle('on',!!skin.g);
- ACHS.forEach(a=>{const q=eyes.querySelector('[data-e="'+a.face+'"]');if(q)q.textContent=(hasAch(a.id)?'':'🔒 ')+EYES[a.face]});mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);
+ ACHS.forEach(a=>{const q=eyes.querySelector('[data-e="'+a.face+'"]');if(q)q.textContent=(canWear(a.face)?'':'🔒 ')+(a.secret&&!canWear(a.face)?'???':EYES[a.face])});mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);
  document.querySelectorAll('.eb').forEach(b=>b.classList.toggle('on',+b.dataset.e==skin.e));
  try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}}
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.c=c;menuRender()};cols.appendChild(b)});
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.g=c;menuRender()};cols2.appendChild(b)});
 function buildPicker(){
-[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,32,33,13,18,25,26,27,28,29,30,35,15,19,22,23,34].forEach(i=>{
+[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,32,33,36,13,18,25,26,27,28,29,30,35,15,19,22,23,34].forEach(i=>{
  const n=EYES[i],b=document.createElement('button'),aid=FACE_ACH[i],a=aid&&ACHS.find(q=>q.id==aid);
  b.className='eb';b.dataset.e=i;b.textContent=n;
  if(a){b.style.color=LVC[a.lv];b.style.fontWeight='bold';if(a.lv==1)b.style.textShadow='0 0 2px #000,0 0 2px #000'}
- b.onclick=()=>{if(a&&!hasAch(a.id)){lock.textContent='Чтобы надеть это лицо, получи достижение «'+a.n+'» ('+a.d.toLowerCase()+')';return}lock.textContent='';skin.e=i;menuRender()};
+ b.onclick=()=>{if(a&&!canWear(i)){lock.textContent=a.secret?'Это лицо открывается секретным способом':'Чтобы надеть это лицо, получи достижение «'+a.n+'» ('+a.d.toLowerCase()+')';return}lock.textContent='';skin.e=i;menuRender()};
  eyes.appendChild(b)});
 }
 function menuShow(v){paused=(v&&!(NET&&NET.live()))||!!(NET&&NET.hold());menu.style.display=v?'flex':'none';const ip=tm>0.5&&!over;start.textContent=over?'↻ Обычная игра':ip?'▶ Продолжить':'▶ Обычная игра';nm.style.display=ip?'inline-block':'none';if(NET)NET.menu(v,ip);if(v)menuRender()}
@@ -1361,7 +1792,8 @@ const ACHS=[
  {id:'toolate',lv:1,n:'Ой я не успел',d:'Закончи режим «Уничтожь конкурентов» из-за того, что не успел обслужить покупателя',face:30},
  {id:'altruist',lv:0,n:'Альтруист',d:'Проиграй в режиме «Уничтожь конкурентов», когда рейтинг магазина станет 1000',face:31},
  {id:'shopymaster',lv:0,n:'Shopy Master',d:'Победи Shopy',face:32},
- {id:'shopylose',lv:0,n:'Ты же ему потдовался?',d:'Проиграй Shopy',face:33},
+ {id:'shopylose',lv:0,n:'Ты же ему поддавался?',d:'Проиграй Shopy',face:33},
+ {id:'hacker',lv:0,n:'Хакер',d:'Ввести в коды код "Hacker"',face:36},
  {id:'firstwin',lv:1,n:'Первая победа',d:'Победи в соревновательном режиме против игрока',face:35},
  {id:'master',lv:2,n:'Мастер',d:'Набери 1000 рейтинга',face:34}];
 const LVC=['#3a86ff','#ffd400','#ff2a2a'],LVN=['Лёгкое','Среднее','Сложное'],LVE=['🔵','🟡','🔴'];
@@ -1385,7 +1817,7 @@ function recWin(){
  if(newRec){rec[m]=tm;try{localStorage.setItem('shoprec',JSON.stringify(rec))}catch(e){}}
  lastBest=rec[m];recUI()}
 const hasAch=id=>ach.has(id);
-const canWear=e=>!FACE_ACH[e]||ach.has(FACE_ACH[e]);
+const canWear=e=>!FACE_ACH[e]||ach.has(FACE_ACH[e])||!!(window.CHEAT&&window.CHEAT.faceOk(e));
 function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}}
 function faceCv(e,size){const r=size>40?4:2,c=document.createElement('canvas');c.width=c.height=32*r;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.scale(r,r);e===22?sq(g,2,2,'#aaaaaa',e,true,'#ffffff'):sq(g,2,2,'#ffffff',e,true,null);return c}
 function gradCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,size*2,size*2);gr.addColorStop(0,'#ff595e');gr.addColorStop(1,'#2979ff');g.fillStyle=gr;g.fillRect(4,4,size*2-8,size*2-8);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(4,4,size*2-8,size*2-8);return c}
@@ -1412,9 +1844,9 @@ function achRender(){
    const done=ach.has(a.id),row=document.createElement('div'),info=document.createElement('div'),n=document.createElement('div'),d=document.createElement('div'),r=document.createElement('div'),c=iconCv(a,36);
    row.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #8884';
    if(!done)c.style.opacity='.45';
-   n.textContent=(done?'✅ ':'')+a.n;n.style.cssText='font-weight:bold;font-size:14px;color:'+LVC[lv]+sh;
-   d.textContent=a.d;d.style.fontSize='12px';
-   r.textContent=a.face>=0?'Награда: глаза «'+EYES[a.face]+'»':'Награда: '+a.rw;r.style.cssText='font-size:12px;font-weight:bold;color:'+LVC[lv]+sh;
+   n.textContent=(done?'✅ ':'')+(a.secret&&!done?'???':a.n);n.style.cssText='font-weight:bold;font-size:14px;color:'+LVC[lv]+sh;
+   d.textContent=a.secret&&!done?'Секретное достижение':a.d;d.style.fontSize='12px';
+   r.textContent=a.secret&&!done?'Награда: ???':a.face>=0?'Награда: глаза «'+EYES[a.face]+'»':'Награда: '+a.rw;r.style.cssText='font-size:12px;font-weight:bold;color:'+LVC[lv]+sh;
    info.append(n,d,r);row.append(c,info);achList.appendChild(row)})})}
 function grant(id){
  if(ach.has(id))return;ach.add(id);saveAch();newAch.push(id);
@@ -1486,7 +1918,7 @@ gt.onclick=()=>{if(!hasAch('tg')){lock.textContent='Чтобы открыть г
 mt.onclick=()=>{skin.m=!skin.m;menuRender()};
 start.onclick=()=>{if(over)reset(false);menuShow(false)};
 hm.onclick=()=>{reset(true);altm.style.display='none';menuShow(false)};hwBtn.onclick=()=>{hwCh.style.display='flex'};hwNo.onclick=()=>{hwChoice=false;reset('w');hwCh.style.display='none';altm.style.display='none';menuShow(false)};hwYes.onclick=()=>{hwChoice=true;reset('w');hwCh.style.display='none';altm.style.display='none';menuShow(false)};hwChX.onclick=()=>{hwCh.style.display='none'};hwInfoBtn.onclick=()=>{hwInfo.style.display=hwInfo.style.display=='none'?'block':'none'};altBtn.onclick=()=>{if(!hasAch('normal')){lock.textContent='Альтернативные режимы откроются после прохождения обычного режима';return}lock.textContent='';altm.style.display='flex'};altX.onclick=()=>{altm.style.display='none'};kidBtn.onclick=()=>{reset('k');altm.style.display='none';menuShow(false)};kidInfoBtn.onclick=()=>{kidInfo.style.display=kidInfo.style.display=='none'?'block':'none'};nm.onclick=()=>{reset(false);menuShow(false)};hi.onclick=()=>{hinfo.style.display=hinfo.style.display=='none'?'block':'none'};bm.onclick=()=>menuShow(true);
-document.addEventListener('click',e=>{if(e.target.blur&&e.target.tagName!=='INPUT')e.target.blur()});
+document.addEventListener('click',e=>{if(e.target.blur&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT')e.target.blur()});
 function csq(c,px,py,col,m){
  c.fillStyle=col;c.fillRect(px,py,28,28);c.strokeStyle='#222';c.lineWidth=2;c.strokeRect(px,py,28,28);
  c.fillStyle='#111';c.fillRect(px+7,py+8,4,5);c.fillRect(px+17,py+8,4,5);c.lineWidth=2;c.beginPath();
