@@ -75,7 +75,7 @@ canvas#c{touch-action:none}
 <button data-k="1">🍎1</button><button data-k="2">🥕2</button><button data-k="3">🥛3</button><button data-k="4">🧀4</button><button data-k="5">🗡5</button><button data-k="6">📢6</button><button data-k="7">👟7</button><button data-k="8">⭐8</button><button data-k="9">🏁9</button><button id="be">E</button><button id="bf" style="display:none">🤢 F</button><button id="bx">✖ Отказать</button><button id="bm">☰ Меню</button>
 </div>
 <p>← → / A D — ходить, ↑ / W / Пробел — прыжок. 1–5 — купить (🍎 🥕 🥛 🧀 🗡; в правом магазине дешевле), 6 — реклама, 7 — скорость, 8 — +0.5 звезды, 9 — закончить игру (нужно 5 звёзд и $10000); 6–9 только в правом магазине. Левый магазин: E — продать, Q — отказать (3 отказа = −0.5★). Кликер (розовая комната за казино): прыгай и бей блок снизу, 10 ударов = $1. Дом магии (за кликером): E — случайное зелье за $100, 1 — выбрать эффект за $1000. Казино: 1/2/3 — ставка +10/+100/+1000, 6 — +1, 4 — всё, 5 — сброс, E — крутить. Проигрыш: 0 звёзд.</p>
-<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.1</div><div class="card">
+<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.1.1</div><div class="card">
 <h2>Shop Simulator</h2>
 <canvas id="pv" width="96" height="96"></canvas>
 <div><b>Цвет</b></div><div class="row" id="cols"></div>
@@ -774,7 +774,7 @@ canvas#c{touch-action:none}
   const RATING_STEP = 5;
   const NICK_MAX = 16;
   const SEND_MS = 50;                   // частота отправки состояния
-  const INTRO_SECONDS = 3;
+  const INTRO_SECONDS = 2;
   const STALE_MS = 20000;               // нет данных от соперника → он вышел
   const BOT_SKIN = { c: '#ffeb3b', e: 5, m: true, g: '#ff6d00' }; // весёлое лицо, жёлтый→оранжевый
   const BOT_RATING = 500;
@@ -1044,8 +1044,11 @@ canvas#c{touch-action:none}
   /* ===================== поиск соперника ===================== */
   function fail(e) {
     const t = e && e.type;
-    let text = 'Не удалось подключиться к серверу PeerJS (' + (t || 'ошибка') + '). Проверь интернет, VPN и блокировщики; если игра открыта внутри Claude-артефакта, мультиплеер там заблокирован — открой версию на GitHub Pages.';
+    const detail = (t || 'ошибка') + (e && e.message ? ': ' + e.message : '');
+    let text = 'Не удалось подключиться к серверу PeerJS (' + detail + '). Проверь интернет, VPN и блокировщики.' +
+      (roomWhy ? ' Комната Claude: ' + roomWhy + '.' : '');
     if (t === 'browser-incompatible') text = 'Этот браузер не поддерживает WebRTC.';
+    if (S.room) text = 'Комната Claude: ошибка ' + detail + '. Открой игру заново.';
     resetNet();
     setBusy(false);
     setStatus(text, 'err');
@@ -1054,19 +1057,19 @@ canvas#c{touch-action:none}
   /* ===================== Claude-комната (внутри артефакта) ===================== */
   // В артефакте PeerJS заблокирован, зато есть общая комната зрителей (capability "room").
   // Всё общение идёт через presence: лобби (q/to/hi), состояние (s) и очередь сообщений (e).
-  let roomP = null;
-  function getRoom() {
-    if (!roomP) {
-      roomP = (async () => {
-        try {
-          if (window.claude && typeof window.claude.use === 'function') {
-            return await Promise.race([window.claude.use('room'), sleep(5000).then(() => null)]);
-          }
-        } catch (e) { /* нет комнаты */ }
-        return null;
-      })();
-    }
-    return roomP;
+  let roomObj = null, roomWhy = '';
+  async function getRoom() {
+    if (roomObj) return roomObj;
+    roomWhy = '';
+    try {
+      if (window.claude && typeof window.claude.use === 'function') {
+        const r = await Promise.race([window.claude.use('room'), sleep(8000).then(() => 'timeout')]);
+        if (r === 'timeout') roomWhy = 'комната Claude не ответила за 8 с';
+        else if (!r) roomWhy = 'комната Claude недоступна для этого зрителя';
+        else roomObj = r;
+      }
+    } catch (e) { roomWhy = 'ошибка комнаты Claude: ' + ((e && (e.code || e.message)) || e); }
+    return roomObj;
   }
 
   /** Объект с интерфейсом PeerJS-соединения поверх presence комнаты. */
@@ -1098,54 +1101,65 @@ canvas#c{touch-action:none}
     S.room = room;
     setStatus(label + ' (комната Claude)');
     room.presence({ g: APP_ID, q: key, hi: myHi(), to: null, lock: null, s: null, e: null }).catch(() => {});
-    let conn = null, partnerPeer = null;
-    const evaluate = () => {
+    let conn = null, partnerPeer = null, lastSet = { v: undefined, t: 0 };
+    const setLock = v => {                           // одинаковое значение шлём не чаще раза в 600 мс
+      const now = Date.now();
+      if (lastSet.v === v && now - lastSet.t < 600) return;
+      lastSet = { v, t: now };
+      room.presence({ lock: v }).catch(() => {});
+    };
+    const startWith = p => {
+      const prof = cleanProfile(p.presence.hi);
+      if (!prof) return;
+      partnerPeer = p.peer;
+      conn = roomConn(room);
+      conn.on('data', d => route(conn, d));
+      acceptConn(conn, me_.peer < p.peer ? 'host' : 'guest', prof);
+    };
+    let me_ = null;
+    const byId = (a, b) => (a.peer < b.peer ? -1 : 1);
+    const evaluate = () => { try { evaluateInner(); } catch (e) { console.error('[room]', e); setStatus('Ошибка комнаты: ' + (e && e.message), 'err'); } };
+    const evaluateInner = () => {
       const peers = room.peers();
       const me = peers.find(p => p.isMe && p.sameTab);
       if (!me) return;
+      me_ = me;
       if (conn) {                                  // матч идёт: передаём данные соперника
         const p = peers.find(q => q.peer === partnerPeer);
         // соперник ушёл (закрыл вкладку или покинул матч) — его presence больше не указывает на нас
-        if (p && p.presence && p.presence.to === me.peer) conn.feed(p); else conn.gone();
+        if (p && p.presence && p.presence.lock === me.peer) conn.feed(p); else conn.gone();
         return;
       }
       if (id !== searchId) return;
-      const startWith = p => {
-        const prof = cleanProfile(p.presence.hi);
-        if (!prof) return;
-        partnerPeer = p.peer;
-        conn = roomConn(room);
-        conn.on('data', d => route(conn, d));
-        acceptConn(conn, me.peer < p.peer ? 'host' : 'guest', prof);
-      };
-      // 3-й шаг: пара зафиксирована («замок»); ждём, пока соперник зафиксирует нас
-      const lock = me.presence.lock || null;
-      if (lock) {
-        const lp = peers.find(q => q.peer === lock);
-        if (lp && lp.presence && lp.presence.q === key && lp.presence.to === me.peer) {
-          if (lp.presence.lock === me.peer) startWith(lp);   // оба подтвердили — начинаем
+      // sameTab — именно эта вкладка; isMe у ВСЕХ вкладок и устройств того же аккаунта, их отсеивать нельзя
+      const inQ = peers.filter(p => p.kind === 'viewer' && p.presence && p.presence.g === APP_ID && p.presence.q === key);
+      const others = inQ.filter(p => !p.sameTab);
+      let myLock = me.presence.lock || null;
+      // 1. Уже есть пара: ждём подтверждения второй стороны
+      if (myLock) {
+        const lp = others.find(p => p.peer === myLock);
+        if (lp && (!lp.presence.lock || lp.presence.lock === me.peer)) {
+          if (lp.presence.lock === me.peer) { startWith(lp); return; }   // оба подтвердили — начинаем
+          setStatus('Соперник найден, подключаемся…');
           return;
         }
-        room.presence({ lock: null }).catch(() => {});       // соперник передумал или ушёл
+        setLock(null);                                       // соперник ушёл или занят другим
+        myLock = null;
       }
-      // sameTab — именно эта вкладка; isMe у ВСЕХ вкладок и устройств того же аккаунта, их отсеивать нельзя
-      const queued = peers.filter(p => p.presence && p.presence.g === APP_ID && p.presence.q === key).length;
-      setStatus(label + ' (комната Claude, в очереди: ' + queued + ')');
-      // 1-й шаг: выбираем наименьшего свободного соперника из той же очереди
-      const want = peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.g === APP_ID &&
-        p.presence.q === key && (!p.presence.lock || p.presence.lock === me.peer) &&
-        (!p.presence.to || p.presence.to === me.peer))
-        .sort((a, b) => (a.peer < b.peer ? -1 : 1))[0] || null;
-      const myTo = me.presence.to || null;
-      if ((want ? want.peer : null) !== myTo) room.presence({ to: want ? want.peer : null }).catch(() => {});
-      // 2-й шаг: выбор взаимный — ставим замок
-      if (want && myTo === want.peer && want.presence.to === me.peer) {
-        room.presence({ lock: want.peer }).catch(() => {});
+      setStatus(label + ' (комната Claude, в очереди: ' + inQ.length + ')');
+      // 2. Меня выбрал «ведущий» — подтверждаем сразу
+      const chooser = others.filter(p => p.presence.lock === me.peer).sort(byId)[0];
+      if (chooser) { setLock(chooser.peer); setStatus('Соперник найден, подключаемся…'); return; }
+      // 3. Ведущий — игрок с наименьшим id среди свободных: выбирает наименьшего другого свободного
+      const free = others.filter(p => !p.presence.lock).sort(byId);
+      if (free.length && me.peer < free[0].peer) {
+        setLock(free[0].peer);
+        setStatus('Соперник найден, подключаемся…');
       }
     };
-    S.roomUnsub = room.onPeers(evaluate, e => { if (id === searchId) fail({ type: (e && e.code) || 'room' }); });
+    S.roomUnsub = room.onPeers(evaluate, e => { if (id === searchId) fail({ type: (e && e.code) || 'room', message: e && e.message }); });
     clearInterval(S.roomTimer);
-    S.roomTimer = setInterval(evaluate, 300);        // страховка: не ждём события onPeers после собственных изменений
+    S.roomTimer = setInterval(evaluate, 100);        // страховка: не ждём события onPeers после собственных изменений
     evaluate();
   }
 
@@ -1163,9 +1177,22 @@ canvas#c{touch-action:none}
     if (mode === 'claude') { setBusy(false); setStatus('Режим «Claude»: комната артефакта здесь недоступна (открой игру в Claude как зритель артефакта).', 'err'); return; }
     if (typeof Peer === 'undefined') { setBusy(false); setStatus(NO_PEER, 'err'); return; }
     setStatus(label);
-    let rot = 0, taken = 0;
+    let rot = 0, taken = 0, triedClaim = false;
     try {
       while (id === searchId) {
+        // 0) комната из одного слота: сначала пробуем занять его (быстрее на один заход к серверу)
+        if (slots.length === 1 && !triedClaim) {
+          triedClaim = true;
+          try {
+            const hp0 = await openPeer(slots[0]);
+            if (id !== searchId) { try { hp0.destroy(); } catch (e) { /* ignore */ } return; }
+            trackPeer(hp0);
+            hostWait(hp0, id);
+            return;
+          } catch (e) {
+            if (!(e && e.type === 'unavailable-id')) throw e;   // слот занят — заходим к тому, кто там ждёт
+          }
+        }
         // 1) пробуем зайти к тому, кто уже ждёт
         setStatus(label + ' (подключаемся к серверу…)');
         const peer = trackPeer(await openPeer());
