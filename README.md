@@ -32,6 +32,48 @@ canvas#c{touch-action:none}
 #achm .card,#cred .card,#altm .card,#setm .card,#hwCh .card,#debCh .card,#rivalIntro .card{background:var(--bg);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:88vh;overflow:auto}
 #achm h3,#cred h3,#altm h3,#setm h3,#hwCh h3,#debCh h3,#rivalIntro h3{margin:0 0 6px;text-align:center;font-size:22px}#achm h4{margin:12px 0 4px;font-size:15px}
 .ctl button{touch-action:none}
+#skinm .card{background:var(--bg);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;text-align:center}
+#skinm h3{margin:0 0 6px;font-size:22px}
+#skinm canvas#pv2{width:96px;height:96px}
+#skinm .cat{font-weight:bold;border-width:2px}
+#skinm .cat.on{outline:3px solid #3a86ff;outline-offset:1px}
+#faceList{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:42vh;overflow:auto;margin:8px 0;padding:4px}
+#faceList .fi{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;font-size:11px;line-height:1.15;word-break:break-word}
+#faceList .fi canvas{width:56px;height:56px}
+#faceList .fi.on{outline:3px solid #3a86ff}
+#faceList .fi.lk canvas{opacity:.45}
+#shopm .card{background:var(--bg);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;text-align:center}
+#shopm h3{margin:0 0 6px;font-size:22px}#shopm h4{margin:14px 0 6px;font-size:15px}
+#dayGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#dayGrid .dc{border:1px solid #888;border-radius:8px;padding:5px 1px;font-size:10px;line-height:1.25;background:var(--btn);min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+#dayGrid .dc b{font-size:11px}
+#dayGrid .dc.cur{outline:3px solid #3a86ff}
+#dayGrid .dc.done{background:#12a15040;border-color:#12a150}
+#dayGrid .dc.miss{opacity:.45}
+#chestRes{min-height:20px;font-size:14px;font-weight:bold;margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-start}
+#shopm .ofr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0}
+#shopm .ofr canvas{width:72px;height:72px}
+#chestRes canvas{width:64px;height:64px;display:block;margin:4px auto}
+#csStage{position:relative;height:215px;display:flex;align-items:flex-end;justify-content:center;margin:2px 0 6px}
+#csSvg{display:block;overflow:visible}
+#csStage.shake #csSvg{animation:csShake .65s ease-in-out}
+@keyframes csShake{0%,100%{transform:rotate(0)}15%{transform:translateX(-6px) rotate(-4deg)}30%{transform:translateX(6px) rotate(4deg)}45%{transform:translateX(-5px) rotate(-3deg)}60%{transform:translateX(5px) rotate(3deg)}80%{transform:translateX(-2px) rotate(-1deg)}}
+#csLid{transition:transform .45s cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:50% 100%}
+#csStage.open #csLid{transform:translateY(-34px) rotate(-7deg)}
+#csGlow,#csPile{opacity:0;transition:opacity .4s}
+#csStage.open #csGlow,#csStage.open #csPile{opacity:1}
+.csCoin{position:absolute;left:50%;bottom:90px;font-size:22px;pointer-events:none;opacity:0;animation:csFly 1.3s ease-out forwards}
+@keyframes csFly{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{opacity:1}50%{transform:translate(calc(-50% + var(--dx)),-100px) scale(1.1);opacity:1}100%{transform:translate(calc(-50% + var(--dx2)),-8px) scale(.9);opacity:0}}
+.csSpark{position:absolute;left:50%;bottom:130px;font-size:16px;pointer-events:none;opacity:0;animation:csSp 1.2s ease-out forwards}
+@keyframes csSp{0%{transform:translate(-50%,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(calc(-50% + var(--sx)),var(--sy)) scale(1.1);opacity:0}}
+.csCard{width:98px;box-sizing:border-box;align-self:stretch;border:3px solid var(--c);border-radius:12px;padding:6px 4px;background:var(--btn);box-shadow:0 0 12px var(--c);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;animation:csCardIn .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes csCardIn{from{transform:scale(.3) rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.csCard canvas.csIcon{width:64px;height:64px}
+.csCard .csIcon{margin:2px 0}
+.csTag{font-size:10px;font-weight:bold;color:var(--c);text-transform:uppercase;letter-spacing:.3px}
+.csName{font-weight:bold;line-height:1.1}
+.csNote{font-size:10px;opacity:.85}
+.csCard button{font-size:11px;padding:2px 6px;margin-top:2px}
 
 /* Соревновательный режим: окно настройки и заставка «VS» */
 #pvpm, #pvpIntro { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 12px; }
@@ -75,19 +117,18 @@ canvas#c{touch-action:none}
 <button data-k="1">🍎1</button><button data-k="2">🥕2</button><button data-k="3">🥛3</button><button data-k="4">🧀4</button><button data-k="5">🗡5</button><button data-k="6">📢6</button><button data-k="7">👟7</button><button data-k="8">⭐8</button><button data-k="9">🏁9</button><button id="be">E</button><button id="bf" style="display:none">🤢 F</button><button id="bx">✖ Отказать</button><button id="bm">☰ Меню</button>
 </div>
 <p>← → / A D — ходить, ↑ / W / Пробел — прыжок. 1–5 — купить (🍎 🥕 🥛 🧀 🗡; в правом магазине дешевле), 6 — реклама, 7 — скорость, 8 — +0.5 звезды, 9 — закончить игру (нужно 5 звёзд и $10000); 6–9 только в правом магазине. Левый магазин: E — продать, Q — отказать (3 отказа = −0.5★). Кликер (розовая комната за казино): прыгай и бей блок снизу, 10 ударов = $1. Дом магии (за кликером): E — случайное зелье за $100, 1 — выбрать эффект за $1000. Казино: 1/2/3 — ставка +10/+100/+1000, 6 — +1, 4 — всё, 5 — сброс, E — крутить. Проигрыш: 0 звёзд.</p>
-<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия: 1.1.1</div><div class="card">
+<div id="menu"><div style="position:absolute;right:12px;bottom:8px;color:#fff;opacity:.85;font-size:13px">Версия 1.2</div><div class="card">
 <h2>Shop Simulator</h2>
 <canvas id="pv" width="96" height="96"></canvas>
-<div><b>Цвет</b></div><div class="row" id="cols"></div>
-<div class="row"><button id="gt"></button></div><div class="row" id="cols2"></div>
-<div><b>Глаза</b></div><div class="row" id="eyes"></div>
-<div class="row"><button id="mt"></button></div>
-<div id="lock" style="color:#e63946;min-height:18px;font-size:13px;font-weight:bold"></div>
+<div class="row"><button id="colBtn" style="font-weight:bold">🎨 Цвета</button><button id="faceBtn" style="font-weight:bold">😀 Лица</button></div>
 <button id="start">▶ Обычная игра</button>
 <div id="nrec" style="font-size:13px;opacity:.85;margin-top:4px"></div>
 <div class="row"><button id="nm" style="display:none">↻ Обычная игра</button></div>
 <div class="row"><button id="pvpBtn" style="font-weight:bold">⚔ Соревновательный режим</button></div>
+<div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Режимы</div>
 <div class="row"><button id="altBtn" style="font-weight:bold">🎭 Альтернативные режимы</button></div>
+<div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Магазин</div>
+<div class="row"><button id="shopBtn" style="font-weight:bold">🛒 Магазин</button></div>
 <div style="border-top:1px solid #8886;margin-top:10px;padding-top:6px;font-size:12px;opacity:.7">Справка и сервис</div>
 <div class="row"><button id="achBtn">🏆 Достижения</button></div>
 <div class="row"><button id="setBtn">⚙ Настройки</button></div>
@@ -99,6 +140,61 @@ canvas#c{touch-action:none}
 <div class="row"><input id="codeIn" type="text" placeholder="Введи код" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:220px"><button id="codeBtn">OK</button></div>
 <div id="codeMsg" style="min-height:18px;font-size:13px;font-weight:bold"></div>
 <div class="row"><button id="cheatBtn" style="display:none">🛠 Чит меню</button></div>
+</div></div>
+<div id="shopm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
+<h3>🛒 Магазин</h3>
+<div id="shopCoins" style="font-weight:bold;font-size:18px"></div>
+<h4>📅 Ежедневные награды</h4>
+<div id="shopStreak" style="font-size:14px;font-weight:bold;margin-bottom:6px"></div>
+<div id="dayGrid"></div>
+<div class="row"><button id="dailyBtn" style="font-weight:bold"></button></div>
+<h4>📦 Сундук</h4>
+<div id="chestInfo" style="font-size:12px;opacity:.8"></div>
+<div id="csStage"><svg id="csSvg" viewBox="0 0 160 130" width="170" height="138" aria-hidden="true">
+<defs><radialGradient id="csG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="80" cy="122" rx="64" ry="7" fill="rgba(0,0,0,.25)"/>
+<ellipse id="csGlow" cx="80" cy="58" rx="62" ry="30" fill="url(#csG)"/>
+<g id="csBody" stroke-linejoin="round">
+<rect x="24" y="62" width="112" height="56" rx="5" fill="#a8692a" stroke="#222" stroke-width="3"/>
+<path d="M26 82H134M26 100H134" stroke="#7d4b19" stroke-width="2"/>
+<rect x="25.5" y="63.5" width="109" height="9" fill="#2b1a08"/>
+<ellipse id="csPile" cx="80" cy="67" rx="50" ry="6" fill="#ffd23f" stroke="#b8860b" stroke-width="1.5"/>
+<rect x="36" y="72" width="12" height="46" fill="#d4a91f" stroke="#7a5a00" stroke-width="2"/>
+<rect x="112" y="72" width="12" height="46" fill="#d4a91f" stroke="#7a5a00" stroke-width="2"/>
+<rect x="68" y="70" width="24" height="22" rx="3" fill="#e8b923" stroke="#7a5a00" stroke-width="2.5"/>
+<circle cx="80" cy="79" r="3" fill="#222"/><rect x="78.7" y="79" width="2.6" height="8" fill="#222"/>
+</g>
+<g id="csLid" stroke-linejoin="round">
+<path d="M24 62V46Q24 20 80 20Q136 20 136 46V62Z" fill="#b97530" stroke="#222" stroke-width="3"/>
+<path d="M32 42Q80 28 128 42" stroke="#d99a55" stroke-width="2" fill="none" opacity=".7"/>
+<rect x="36" y="29" width="12" height="33" fill="#d4a91f" stroke="#7a5a00" stroke-width="2"/>
+<rect x="112" y="29" width="12" height="33" fill="#d4a91f" stroke="#7a5a00" stroke-width="2"/>
+<rect x="73" y="52" width="14" height="14" rx="2" fill="#e8b923" stroke="#7a5a00" stroke-width="2"/>
+</g></svg><div id="csFx" style="position:absolute;inset:0;pointer-events:none"></div></div>
+<div class="row"><button id="chestBtn" style="font-weight:bold"></button><button id="freeBtn" style="font-weight:bold"></button></div>
+<div class="row"><button id="csSkip" style="display:none">⏭ Пропустить анимацию</button></div>
+<div id="chestRes"></div>
+<h4>💎 Лицо в магазине</h4>
+<div id="offerBox"></div>
+<div id="offerNote" style="font-size:13px;font-weight:bold;min-height:16px"></div>
+<div id="offerTimer" style="font-size:12px;opacity:.8"></div>
+<div class="row"><button id="shopX">← Назад</button></div>
+</div></div>
+<div id="skinm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
+<h3 id="skinT"></h3>
+<canvas id="pv2" width="96" height="96"></canvas>
+<div id="colPane">
+<div><b>Цвет</b></div><div class="row" id="cols"></div>
+<div class="row"><button id="gt"></button></div><div class="row" id="cols2"></div>
+</div>
+<div id="facePane">
+<div class="row" id="cats"></div>
+<div class="row" id="subcats"></div>
+<div id="faceList"></div>
+<div class="row"><button id="mt"></button></div>
+</div>
+<div id="lock" style="color:#e63946;min-height:18px;font-size:13px;font-weight:bold"></div>
+<div class="row"><button id="skinX">← Назад</button></div>
 </div></div>
 <div id="how" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card">
 <h3 style="text-align:center">📖 Как играть</h3>
@@ -191,6 +287,7 @@ canvas#c{touch-action:none}
 <div class="row"><button id="ctlBtn">🎮 Изменить движение</button></div>
 <div class="row"><button id="popBtn"></button></div>
 <div class="row"><button id="nickBtn"></button></div>
+<div class="row"><button id="animBtn"></button></div>
 <div class="row"><button id="setG"></button></div>
 <button id="setX">Закрыть</button></div></div>
 <div id="rivalIntro" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px"><div class="card" style="text-align:center"><h3>🏪 Уничтожь конкурентов</h3>
@@ -371,6 +468,13 @@ canvas#c{touch-action:none}
     const now = Date.now();
     if (now - lastTry < 1500) { say('Не так быстро.'); return; }
     lastTry = now;
+    if (code.toLowerCase() === 'shopsimulator') {
+      input.value = '';
+      if (shopD.codeUsed) { say('Этот код уже использован.'); return; }
+      shopD.codeUsed = true; shopD.free += 1; shopSave(); menuRender();
+      say('Код принят! +1 бесплатный сундук — открой его в магазине.', true);
+      return;
+    }
     const token = derive(code), h = check(token);
     input.value = '';
     if (h === CODES.hacker) {
@@ -396,7 +500,7 @@ canvas#c{touch-action:none}
   const modal = document.createElement('div');
   modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:7;align-items:center;justify-content:center;padding:12px';
   modal.innerHTML =
-    '<div class="card" style="text-align:center">' +
+    '<div class="card" style="text-align:center;max-height:90vh;overflow:auto">' +
     '<h3>🛠 Чит меню</h3>' +
     '<div><b>Достижение</b></div>' +
     '<div class="row"><select id="chAch"></select></div>' +
@@ -405,6 +509,13 @@ canvas#c{touch-action:none}
     '<div><b>Иконка (лицо)</b></div>' +
     '<div class="row"><select id="chFace"></select></div>' +
     '<div class="row"><button id="chFaceGo">Выдать иконку</button><button id="chFaceDel">Убрать иконку</button></div>' +
+    '<div class="row"><button id="chShopAll">Выдать все магазинные лица</button><button id="chShopNone">Забрать все магазинные лица</button></div>' +
+    '<div><b>Магазин</b></div>' +
+    '<div class="row"><button id="chDay">+1 день к ежедневным наградам</button></div>' +
+    '<div class="row"><input id="chCoins" type="number" min="0" step="1" style="width:110px;text-align:center"><button id="chCoinsSet">Изменить монеты</button></div>' +
+    '<div class="row"><input id="chDia" type="number" min="0" step="1" style="width:110px;text-align:center"><button id="chDiaSet">Изменить алмазы</button></div>' +
+    '<div class="row"><button id="chOffer">Новое лицо в магазине</button></div>' +
+    '<div class="row"><input id="chFree" type="number" min="0" step="1" style="width:110px;text-align:center"><button id="chFreeSet">Бесплатные сундуки</button></div>' +
     '<div><b>Где работает мультиплеер</b></div>' +
     '<div class="row"><button data-t="auto">Авто</button><button data-t="claude">Claude</button><button data-t="peerjs">GitHub (PeerJS)</button></div>' +
     '<div><b>Золотая галочка у ника</b></div>' +
@@ -423,6 +534,9 @@ canvas#c{touch-action:none}
     }
     markTransport();
     markBadge();
+    $('chCoins').value = shopD.coins;
+    $('chFree').value = shopD.free;
+    $('chDia').value = shopD.dia;
     chMsg('');
     modal.style.display = 'flex';
   }
@@ -440,6 +554,49 @@ canvas#c{touch-action:none}
   cheatBtn.onclick = openCheat;
   $('chClose').onclick = () => { modal.style.display = 'none'; };
   $('chAchGo').onclick = () => { const id = $('chAch').value; grant(id); chMsg('Выдано: ' + $('chAch').selectedOptions[0].text); };
+  ['keydown', 'keyup'].forEach(ev => ['chCoins', 'chFree', 'chDia'].forEach(id => $(id).addEventListener(ev, e => e.stopPropagation())));
+  $('chShopAll').onclick = () => {
+    shopD.owned = SHOPF.slice(); shopSave(); menuRender();
+    if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Выданы все магазинные лица: ' + SHOPF.length);
+  };
+  $('chShopNone').onclick = () => {
+    SHOPF.forEach(i => faces.delete(i));
+    store.set(KEY_FACES, JSON.stringify(Array.from(faces)));
+    shopD.owned = []; shopSave(); menuRender();
+    if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Все магазинные лица забраны');
+  };
+  $('chDay').onclick = () => {
+    shopVisit();
+    shopD.streak += 1; shopD.claimed = '';
+    if ((shopD.streak - 1) % 7 === 0) shopD.got = [];
+    shopSave(); menuRender(); if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Дней подряд: ' + shopD.streak + '. Награда дня ' + dayNow() + ' снова доступна');
+  };
+  $('chDiaSet').onclick = () => {
+    const v = Math.floor(Number($('chDia').value));
+    if (!Number.isFinite(v) || v < 0 || v > 1e9) { chMsg('Введи число от 0 до 1 000 000 000'); return; }
+    shopD.dia = v; shopSave(); menuRender(); if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Алмазов теперь: ' + v);
+  };
+  $('chOffer').onclick = () => {
+    rollOffer(shopD.offer.f); menuRender();
+    if ($('shopm').style.display === 'flex') shopRender();
+    chMsg(shopD.offer.f >= 0 ? 'В магазине теперь: «' + EYES[shopD.offer.f] + '»' : 'Все магазинные лица уже собраны');
+  };
+  $('chFreeSet').onclick = () => {
+    const v = Math.floor(Number($('chFree').value));
+    if (!Number.isFinite(v) || v < 0 || v > 1e6) { chMsg('Введи число от 0 до 1 000 000'); return; }
+    shopD.free = v; shopSave(); menuRender(); if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Бесплатных сундуков теперь: ' + v);
+  };
+  $('chCoinsSet').onclick = () => {
+    const v = Math.floor(Number($('chCoins').value));
+    if (!Number.isFinite(v) || v < 0 || v > 1e9) { chMsg('Введи число от 0 до 1 000 000 000'); return; }
+    shopD.coins = v; shopSave(); menuRender(); if ($('shopm').style.display === 'flex') shopRender();
+    chMsg('Монет теперь: ' + v);
+  };
   $('chAchAll').onclick = () => { ACHS.forEach(a => grant(a.id)); chMsg('Выданы все достижения'); };
   /** Забрать достижение (и не дать ему вернуться из старых ключей localStorage). */
   function revoke(id) {
@@ -462,7 +619,8 @@ canvas#c{touch-action:none}
   $('chAchNone').onclick = () => { ACHS.forEach(a => revoke(a.id)); afterRevoke(); chMsg('Все достижения забраны'); };
   $('chFaceDel').onclick = () => {
     const i = +$('chFace').value, aid = FACE_ACH[i];
-    const had = faces.delete(i);
+    let had = faces.delete(i);
+    if (SHOPF.includes(i) && shopD.owned.includes(i)) { shopD.owned = shopD.owned.filter(x => x !== i); shopSave(); had = true; }
     if (had) store.set(KEY_FACES, JSON.stringify(Array.from(faces)));
     let text;
     if (aid && revoke(aid)) text = 'Иконка «' + EYES[i] + '» убрана вместе с достижением «' + ACHS.find(a => a.id === aid).n + '»';
@@ -1450,6 +1608,7 @@ canvas#c{touch-action:none}
       delta = myRating - before;
     }
     S.result = { winner, kind, delta, rating: myRating, myWhy: S.deathWhy };
+    if (winner === 'me' && S.ratingActive) { try { addCoins(5); S.result.coins = 5; } catch (e) { /* ignore */ } }
     over = winner === 'me' ? 'win' : 'lose';
     if (over === 'lose' && !why) why = S.deathWhy || 'Соперник был быстрее';
     msgT = 0;
@@ -1579,7 +1738,9 @@ canvas#c{touch-action:none}
     else rt = '📈 Рейтинг не изменился (выключен у обоих игроков)';
     g.fillText(rt, 450, 235);
     g.fillText('⏱ ' + Math.floor(tm / 60) + ':' + String(Math.floor(tm % 60)).padStart(2, '0'), 450, 262);
-    g.fillText('R или кнопка внизу — в меню', 450, 292);
+    let yy = 292;
+    if (r.coins) { g.fillText('🪙 +' + r.coins + ' монет', 450, yy); yy += 30; }
+    g.fillText('R или кнопка внизу — в меню', 450, yy);
     const rs = $('rs');
     if (rs) rs.textContent = '🚪 В меню (R)';
   }
@@ -1683,14 +1844,29 @@ const plats=[{x:L.x,y:ROOF,w:L.w},{x:R.x,y:ROOF,w:R.w},{x:C.x,y:ROOF,w:C.w},{x:K
 const p={x:330,y:G-28,w:28,h:28,vx:0,vy:0,on:false};
 const keys={};
 const COLS=['#ffffff','#ff595e','#ff1744','#ff924c','#ff6d00','#ffca3a','#ffeb3b','#c6ff00','#00ff00','#8ac926','#5aa84a','#00e676','#2ec4b6','#18ffff','#1982c4','#2979ff','#6a4c93','#d500f9','#ff7bbf','#f48fb1','#795548','#9aa0a6','#111111'];
-const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый','Магазин','Робот','Мастер','Победитель','Хакер'];
+const EYES=['Обычные','Большие','Сонные','Злые','Циклоп','Весёлые','Улыбка','Слеза','Удивлённые','Подмигивание','Влюблённые','Крестики','Крутой','Крипер','Пустое','Демон','Прямой рот','22GD','Волшебник','Ведьма','Младенец','Грустный','Слеер','Череп','Богатый','Зельевар','Звёзды в глазах','Перевёрнутое лицо','Подрывник','Угрюмый','Сонный','Добрый','Магазин','Робот','Мастер','Победитель','Хакер','Сундук','Шахматная фигура','Кот','Везунчик','Лудоман'];
 let hardBeaten=false;
 let beaten=false;
 let skin={c:'#ffffff',e:0,m:true,g:null};
 
 const G8=['########','#......#','#.#..#.#','#......#','#.#..#.#','#.####.#','#......#','########'];
 function g8(c,px,py,mouth){G8.forEach((row,r)=>{for(let q=0;q<8;q++){if(row[q]!=='#')continue;const m=(r==4&&(q==2||q==5))||(r==5&&q>=2&&q<=5);if(m!==mouth)continue;c.fillRect(px+q*3.5-.25,py+r*3.5-.25,4,4)}})}
+function chessPiece(c,px,py,col,mo,col2){
+ let f=col;if(col2){const g=c.createLinearGradient(px,py,px+28,py+28);g.addColorStop(0,col);g.addColorStop(1,col2);f=g}
+ const X=a=>px+a,Y=a=>py+a;
+ const shapes=mo?[
+  q=>q.rect(X(12.5),Y(2),3,6.5),q=>q.rect(X(10.3),Y(3.8),7.4,2.6),
+  q=>q.ellipse(X(14),Y(12.5),7,5,0,0,7),q=>q.rect(X(8),Y(16.5),12,2.6),
+  q=>{q.moveTo(X(9.5),Y(19));q.lineTo(X(18.5),Y(19));q.lineTo(X(22),Y(24));q.lineTo(X(6),Y(24));q.closePath()},
+  q=>q.rect(X(4),Y(24),20,3)]
+ :[
+  q=>q.arc(X(14),Y(8),5,0,7),q=>q.rect(X(9),Y(12.5),10,3),
+  q=>{q.moveTo(X(11),Y(15.5));q.lineTo(X(17),Y(15.5));q.lineTo(X(20.5),Y(24));q.lineTo(X(7.5),Y(24));q.closePath()},
+  q=>q.rect(X(5),Y(24),18,3)];
+ const paths=shapes.map(fn=>{const q=new Path2D();fn(q);return q});
+ c.save();c.lineJoin='round';c.strokeStyle='#222';c.lineWidth=4;paths.forEach(q=>c.stroke(q));c.fillStyle=f;paths.forEach(q=>c.fill(q));c.restore()}
 function sq(c,px,py,col,es,mo=true,col2=null){
+ if(es==38){chessPiece(c,px,py,col,mo,col2);return}
  if(col2){const g=c.createLinearGradient(px,py,px+28,py+28);g.addColorStop(0,col);g.addColorStop(1,col2);c.fillStyle=g}else c.fillStyle=col;c.fillRect(px,py,28,28);c.strokeStyle='#222';c.lineWidth=2;c.strokeRect(px,py,28,28);
  const lum=q=>parseInt(q.slice(1,3),16)*.3+parseInt(q.slice(3,5),16)*.6+parseInt(q.slice(5,7),16)*.1;const h=col2?(lum(col)+lum(col2))/2:lum(col);
  const ec=h<90?'#fff':'#111';
@@ -1737,6 +1913,13 @@ function sq(c,px,py,col,es,mo=true,col2=null){
   if(mo){c.fillStyle=col;c.fillRect(px,py,28,28);c.strokeStyle='#222';c.lineWidth=2;c.strokeRect(px,py,28,28);c.fillStyle=w2;c.fillRect(px+6.6,py+6.5,14.9,14.9)}
   c.strokeStyle='#111';c.lineWidth=1.5;c.strokeRect(px+7.3,py+7.2,13.5,13.5);
   if(mo){c.fillStyle=w2;c.beginPath();if(c.roundRect)c.roundRect(px+10.4,py+10.3,7.4,7.4,1.6);else c.rect(px+10.4,py+10.3,7.4,7.4);c.fill();c.lineWidth=1.5;c.stroke()}}
+ else if(es==37){c.save();c.fillStyle='#c9a227';c.strokeStyle='#7a5a00';c.lineWidth=1;[3,22].forEach(a=>{c.fillRect(X(a),Y(0),3,28);c.strokeRect(X(a),Y(0),3,28)});c.fillStyle='#3a2a10';c.fillRect(X(0),Y(12.6),28,1.8);c.fillStyle=ec;c.fillRect(X(9),Y(5),3,5);c.fillRect(X(16),Y(5),3,5);c.restore()}
+ else if(es==39){c.save();c.lineJoin='round';[[2,11,3,1,11,5,4.6,8,4.8,3.8,8.2,5.5],[26,11,25,1,17,5,23.4,8,23.2,3.8,19.8,5.5]].forEach(t=>{c.fillStyle='rgba(0,0,0,.2)';c.strokeStyle='#222';c.lineWidth=1.2;c.beginPath();c.moveTo(X(t[0]),Y(t[1]));c.lineTo(X(t[2]),Y(t[3]));c.lineTo(X(t[4]),Y(t[5]));c.closePath();c.fill();c.stroke();c.fillStyle='#ff9ab0';c.beginPath();c.moveTo(X(t[6]),Y(t[7]));c.lineTo(X(t[8]),Y(t[9]));c.lineTo(X(t[10]),Y(t[11]));c.closePath();c.fill()});
+  [9,19].forEach(a=>{c.fillStyle='#c6ff00';c.strokeStyle='#222';c.lineWidth=1;c.beginPath();c.ellipse(X(a),Y(13),3.4,3.8,0,0,7);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.ellipse(X(a),Y(13),.9,3.2,0,0,7);c.fill()});
+  c.fillStyle='#ff7bbf';c.beginPath();c.moveTo(X(12.3),Y(17.6));c.lineTo(X(15.7),Y(17.6));c.lineTo(X(14),Y(19.6));c.closePath();c.fill();
+  c.strokeStyle=ec;c.lineWidth=1;c.beginPath();[[2,18,8,19],[2,22,8,21],[26,18,20,19],[26,22,20,21]].forEach(w=>{c.moveTo(X(w[0]),Y(w[1]));c.lineTo(X(w[2]),Y(w[3]))});c.stroke();c.restore()}
+ else if(es==40){arc(9,14,3,P,0);arc(19,14,3,P,0);c.save();[[-2.1,0],[2.1,0],[0,-2.1],[0,2.1]].forEach(o=>{c.fillStyle='#2ecc40';c.strokeStyle='#0a6b1a';c.lineWidth=.8;c.beginPath();c.arc(X(14+o[0]),Y(4.6+o[1]),2.2,0,7);c.fill();c.stroke()});c.fillStyle='rgba(255,130,160,.6)';c.beginPath();c.arc(X(4.5),Y(18),2.2,0,7);c.fill();c.beginPath();c.arc(X(23.5),Y(18),2.2,0,7);c.fill();c.restore()}
+ else if(es==41){c.save();[[4,6],[15,6]].forEach(d=>{c.fillStyle='#fff';c.strokeStyle='#222';c.lineWidth=1;c.fillRect(X(d[0]),Y(d[1]),9,9);c.strokeRect(X(d[0]),Y(d[1]),9,9);c.fillStyle='#111';[2,4.5,7].forEach(yy=>{[2.3,6.7].forEach(xx=>{c.beginPath();c.arc(X(d[0]+xx),Y(d[1]+yy),.85,0,7);c.fill()})})});c.restore()}
  else if(es==14){}
  else{cr(0,0,2,2);cr(4,0,2,2)}
  if(es==7){c.fillStyle='#4aa3ff';c.fillRect(X(6),Y(15),2,5)}
@@ -1773,27 +1956,61 @@ function sq(c,px,py,col,es,mo=true,col2=null){
  else if(es==34)arc(14,20,4.5,.2,P-.2)
  else if(es==35){c.beginPath();c.arc(X(14),Y(19),4.5,0,P);c.closePath();c.fill()}
  else if(es==36){c.lineWidth=1.6;c.beginPath();c.moveTo(X(9),Y(21));c.lineTo(X(17),Y(21));c.lineTo(X(20),Y(18.5));c.stroke()}
+ else if(es==37){c.save();c.strokeStyle='#555';c.lineWidth=2;c.beginPath();c.arc(X(14),Y(18),3.2,P,0);c.stroke();c.fillStyle='#e8b923';c.strokeStyle='#7a5a00';c.lineWidth=1;c.fillRect(X(10),Y(18),8,7);c.strokeRect(X(10),Y(18),8,7);c.fillStyle='#222';c.beginPath();c.arc(X(14),Y(21),1.1,0,7);c.fill();c.fillRect(X(13.5),Y(21.4),1,2.4);c.restore()}
+ else if(es==39){c.lineWidth=1.4;c.beginPath();c.moveTo(X(14),Y(19.6));c.lineTo(X(14),Y(21));c.stroke();c.beginPath();c.arc(X(11.8),Y(21),2.2,0,P);c.stroke();c.beginPath();c.arc(X(16.2),Y(21),2.2,0,P);c.stroke()}
+ else if(es==40){c.beginPath();c.arc(X(14),Y(18),6,0,P);c.closePath();c.fill()}
+ else if(es==41){c.fillStyle='#111';c.beginPath();c.ellipse(X(14),Y(19),6.5,4.5,0,0,P);c.closePath();c.fill();c.fillStyle='#fff';c.fillRect(X(8.5),Y(19),11,1.8);c.fillStyle='#ffd23f';c.fillRect(X(15),Y(19),2.6,2.4)}
  else if(es==22){}
  else if(es==14){}
  else{cr(2,2,2,1);cr(1,3,4,2);cr(1,5,1,1);cr(4,5,1,1)}}
 const pv=document.getElementById('pv').getContext('2d');
-function menuRender(){if(!canWear(skin.e)||skin.e==6||skin.e==8)skin.e=0;if(!hasAch('tg'))skin.g=null;pv.clearRect(0,0,96,96);pv.save();pv.scale(3,3);sq(pv,2,2,skin.c,skin.e,skin.m,skin.g);pv.restore();
+function drawPv(cv){cv.clearRect(0,0,96,96);cv.save();cv.scale(3,3);sq(cv,2,2,skin.c,skin.e,skin.m,skin.g);cv.restore()}
+const pv2=document.getElementById('pv2').getContext('2d');
+function menuRender(){if(!canWear(skin.e)||skin.e==6||skin.e==8)skin.e=0;if(!hasAch('tg'))skin.g=null;drawPv(pv);drawPv(pv2);
  document.querySelectorAll('#cols .sw').forEach(b=>b.classList.toggle('on',b.dataset.c==skin.c));
  document.querySelectorAll('#cols2 .sw').forEach(b=>b.classList.toggle('on',b.dataset.c==skin.g));
  cols2.style.display=skin.g?'flex':'none';gt.textContent=(hasAch('tg')?'':'🔒 ')+'Градиент: '+(skin.g?'вкл (выбери 2-й цвет)':'выкл');altBtn.textContent=(hasAch('normal')?'':'🔒 ')+'🎭 Альтернативные режимы';gt.classList.toggle('on',!!skin.g);
- ACHS.forEach(a=>{const q=eyes.querySelector('[data-e="'+a.face+'"]');if(q)q.textContent=(canWear(a.face)?'':'🔒 ')+(a.secret&&!canWear(a.face)?'???':EYES[a.face])});mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);
- document.querySelectorAll('.eb').forEach(b=>b.classList.toggle('on',+b.dataset.e==skin.e));
+ mt.textContent='Рот: '+(skin.m?'включён':'выключен');mt.classList.toggle('on',skin.m);shopBtn.textContent='🛒 Магазин'+((canClaim()||shopD.free>0||!shopD.first)?' 🎁':'')+' · 🪙 '+shopD.coins+' · 💎 '+shopD.dia;
+ if(skinm.style.display==='flex'&&facePane.style.display!=='none')renderFaces();
  try{localStorage.setItem('shopskin',JSON.stringify(skin))}catch(e){}}
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.c=c;menuRender()};cols.appendChild(b)});
 COLS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.onclick=()=>{skin.g=c;menuRender()};cols2.appendChild(b)});
+const SHOPF=[37,38,39,40,41];
+const SHOPR={39:'rare',40:'rare',41:'rare',37:'epic',38:'leg'};
+const RAR={rare:{n:'Редкие',s:'Редкое',c:'#1fa84a',bg:'#2ecc40',fg:'#04200a',p:.25},epic:{n:'Эпические',s:'Эпическое',c:'#a855f7',bg:'#a855f7',fg:'#fff',p:.10},leg:{n:'Легендарные',s:'Легендарное',c:'#d4a017',bg:'linear-gradient(135deg,#ffe066,#d4a017)',fg:'#3a2a00',p:.01}};
+const shopD={coins:0,dia:0,offer:{f:-1,t:0,b:false},owned:[],free:0,first:false,codeUsed:false,last:'',streak:0,claimed:'',got:[]};
+try{const v=JSON.parse(localStorage.getItem('shopdata'));if(v){const n=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;shopD.coins=n(v.coins);shopD.free=n(v.free);shopD.streak=n(v.streak);shopD.first=v.first===true;shopD.codeUsed=v.codeUsed===true;shopD.dia=n(v.dia);
+ if(v.offer&&typeof v.offer=='object'){const o=v.offer;shopD.offer={f:(o.f===-1||SHOPF.includes(o.f))?o.f:-1,t:Number.isFinite(o.t)?o.t:0,b:o.b===true}}
+ if(Array.isArray(v.owned))shopD.owned=v.owned.filter(x=>SHOPF.includes(x));if(Array.isArray(v.got))shopD.got=v.got.filter(x=>Number.isInteger(x)&&x>=1&&x<=7);
+ if(typeof v.last=='string')shopD.last=v.last;if(typeof v.claimed=='string')shopD.claimed=v.claimed}}catch(e){}
+const FACE_ORDER=[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,32,33,36,13,18,25,26,27,28,29,30,35,15,19,22,23,34,39,40,41,37,38];
+const FCATS=[['all','Все','#d4af37','#222'],['std','Стандартный','#4b6584','#fff'],['shop','Магазинные','#14b8a6','#04201c']];
+const FSUBS={std:[['all','Все','#555','#fff'],['n','Обычные','#ffffff','#222'],['lt','Лёгкие','#3a86ff','#fff'],['md','Средние','#ffd400','#222'],['hd','Сложные','#ff2a2a','#fff']],
+ shop:[['all','Все','#555','#fff']].concat(Object.keys(RAR).map(k=>[k,RAR[k].n,RAR[k].bg,RAR[k].fg]))};
+const FCAT_LV={lt:0,md:1,hd:2};let faceCat='all',faceSub='all';
+function faceIcon(e,r=2){const c=document.createElement('canvas');c.width=c.height=32*r;const g=c.getContext('2d');g.scale(r,r);e===22?sq(g,2,2,'#aaaaaa',e,skin.m,'#ffffff'):sq(g,2,2,'#ffffff',e,skin.m,null);return c}
+function renderFaces(){
+ document.querySelectorAll('#cats .cat').forEach(b=>b.classList.toggle('on',b.dataset.k==faceCat));
+ document.querySelectorAll('#subcats .cat').forEach(b=>b.classList.toggle('on',b.dataset.k==faceSub));
+ faceList.textContent='';
+ const inCat=i=>{const a=FACE_ACH[i]&&ACHS.find(q=>q.id==FACE_ACH[i]),sh=SHOPF.includes(i);
+  if(faceCat=='all')return true;
+  if(faceCat=='shop')return sh&&(faceSub=='all'||SHOPR[i]==faceSub);
+  if(sh)return false;if(faceSub=='all')return true;if(faceSub=='n')return !a;return !!a&&a.lv==FCAT_LV[faceSub]};
+ FACE_ORDER.filter(inCat).forEach(i=>{
+  const aid=FACE_ACH[i],a=aid&&ACHS.find(q=>q.id==aid),sh=SHOPF.includes(i),ok=canWear(i),b=document.createElement('button');
+  b.className='fi'+(ok?'':' lk')+(skin.e==i?' on':'');b.appendChild(faceIcon(i));
+  const t=document.createElement('div');t.textContent=(ok?'':'🔒 ')+(a&&a.secret&&!ok?'???':EYES[i]);if(a){t.style.color=LVC[a.lv];t.style.fontWeight='bold';if(a.lv==1)t.style.textShadow='0 0 2px #000,0 0 2px #000'}
+  if(sh){const R=RAR[SHOPR[i]];t.style.color=R.c;t.style.fontWeight='bold';if(SHOPR[i]=='leg')t.style.textShadow='0 0 2px #000,0 0 2px #000'}b.appendChild(t);
+  b.onclick=()=>{if(!ok&&sh){const R=RAR[SHOPR[i]];lock.textContent='Это лицо можно получить из сундука в магазине (редкость: '+R.n.toLowerCase()+', шанс '+Math.round(R.p*100)+'%)';return}if(a&&!ok){lock.textContent=a.secret?'Это лицо открывается секретным способом':'Чтобы надеть это лицо, получи достижение «'+a.n+'» ('+a.d.toLowerCase()+')';return}lock.textContent='';skin.e=i;menuRender()};
+  faceList.appendChild(b)})}
+function mkCat(host,k,n,bg,fg,fn){const b=document.createElement('button');b.className='cat';b.dataset.k=k;b.textContent=n;b.style.background=bg;b.style.color=fg;b.style.borderColor=bg.startsWith('#')?bg:'#b8860b';b.onclick=fn;host.appendChild(b)}
+function buildSubs(){subcats.textContent='';(FSUBS[faceCat]||[]).forEach(([k,n,bg,fg])=>mkCat(subcats,k,n,bg,fg,()=>{faceSub=k;lock.textContent='';renderFaces()}));subcats.style.display=FSUBS[faceCat]?'flex':'none'}
 function buildPicker(){
-[0,14,1,2,3,4,7,9,10,16,5,12,11,17,20,21,24,31,32,33,36,13,18,25,26,27,28,29,30,35,15,19,22,23,34].forEach(i=>{
- const n=EYES[i],b=document.createElement('button'),aid=FACE_ACH[i],a=aid&&ACHS.find(q=>q.id==aid);
- b.className='eb';b.dataset.e=i;b.textContent=n;
- if(a){b.style.color=LVC[a.lv];b.style.fontWeight='bold';if(a.lv==1)b.style.textShadow='0 0 2px #000,0 0 2px #000'}
- b.onclick=()=>{if(a&&!canWear(i)){lock.textContent=a.secret?'Это лицо открывается секретным способом':'Чтобы надеть это лицо, получи достижение «'+a.n+'» ('+a.d.toLowerCase()+')';return}lock.textContent='';skin.e=i;menuRender()};
- eyes.appendChild(b)});
+ FCATS.forEach(([k,n,bg,fg])=>mkCat(cats,k,n,bg,fg,()=>{faceCat=k;faceSub='all';lock.textContent='';buildSubs();renderFaces()}));buildSubs();
 }
+function openSkin(m){skinT.textContent=m=='c'?'🎨 Цвета':'😀 Лица';colPane.style.display=m=='c'?'block':'none';facePane.style.display=m=='c'?'none':'block';lock.textContent='';skinm.style.display='flex';menuRender()}
+colBtn.onclick=()=>openSkin('c');faceBtn.onclick=()=>openSkin('f');skinX.onclick=()=>{skinm.style.display='none';menuRender()};
 function menuShow(v){paused=(v&&!(NET&&NET.live()))||!!(NET&&NET.hold());menu.style.display=v?'flex':'none';const ip=tm>0.5&&!over;start.textContent=over?'↻ Обычная игра':ip?'▶ Продолжить':'▶ Обычная игра';nm.style.display=ip?'inline-block':'none';if(NET)NET.menu(v,ip);if(v)menuRender()}
 /* ===== достижения (хранятся в этом браузере) ===== */
 const ACHS=[
@@ -1844,7 +2061,7 @@ function recWin(){
  if(newRec){rec[m]=tm;try{localStorage.setItem('shoprec',JSON.stringify(rec))}catch(e){}}
  lastBest=rec[m];recUI()}
 const hasAch=id=>ach.has(id);
-const canWear=e=>!FACE_ACH[e]||ach.has(FACE_ACH[e])||!!(window.CHEAT&&window.CHEAT.faceOk(e));
+const canWear=e=>(SHOPF.includes(e)?shopD.owned.includes(e):(!FACE_ACH[e]||ach.has(FACE_ACH[e])))||!!(window.CHEAT&&window.CHEAT.faceOk(e));
 function saveAch(){try{localStorage.setItem('shopach',JSON.stringify(Array.from(ach)))}catch(e){}}
 function faceCv(e,size){const r=size>40?4:2,c=document.createElement('canvas');c.width=c.height=32*r;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d');g.scale(r,r);e===22?sq(g,2,2,'#aaaaaa',e,true,'#ffffff'):sq(g,2,2,'#ffffff',e,true,null);return c}
 function gradCv(size){const c=document.createElement('canvas');c.width=c.height=size*2;c.style.cssText='width:'+size+'px;height:'+size+'px;flex:none';const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,size*2,size*2);gr.addColorStop(0,'#ff595e');gr.addColorStop(1,'#2979ff');g.fillStyle=gr;g.fillRect(4,4,size*2-8,size*2-8);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(4,4,size*2-8,size*2-8);return c}
@@ -1873,7 +2090,7 @@ function achRender(){
    if(!done)c.style.opacity='.45';
    n.textContent=(done?'✅ ':'')+(a.secret&&!done?'???':a.n);n.style.cssText='font-weight:bold;font-size:14px;color:'+LVC[lv]+sh;
    d.textContent=a.secret&&!done?'Секретное достижение':a.d;d.style.fontSize='12px';
-   r.textContent=a.secret&&!done?'Награда: ???':a.face>=0?'Награда: глаза «'+EYES[a.face]+'»':'Награда: '+a.rw;r.style.cssText='font-size:12px;font-weight:bold;color:'+LVC[lv]+sh;
+   r.textContent=a.secret&&!done?'Награда: ???':a.face>=0?'Награда: лицо «'+EYES[a.face]+'»':'Награда: '+a.rw;r.style.cssText='font-size:12px;font-weight:bold;color:'+LVC[lv]+sh;
    info.append(n,d,r);row.append(c,info);achList.appendChild(row)})})}
 function grant(id){
  if(ach.has(id))return;ach.add(id);saveAch();newAch.push(id);
@@ -1887,12 +2104,106 @@ function applySkin(sk){skin=sk&&COLS.includes(sk.c)&&sk.e>=0&&sk.e<EYES.length&&
 {let sv=null;try{sv=JSON.parse(localStorage.getItem('shopskin'))}catch(e){}applySkin(sv)}
 achBtn.onclick=()=>{achRender();achm.style.display='flex'};achX.onclick=()=>{achm.style.display='none'};
 credBtn.onclick=()=>{cred.style.display='flex'};credX.onclick=()=>{cred.style.display='none'};
+
+/* ===== магазин ===== */
+const DAILY=[{t:'5 🪙',c:5},{t:'10 🪙',c:10},{t:'15 🪙',c:15},{t:'20 🪙',c:20},{t:'25 🪙',c:25},{t:'🎁 Сундук',c:0,f:1},{t:'🎁 Сундук + 25 🪙',c:25,f:1}];
+const CHEST_COST=50;let chestBusy=false,coinShown=null,diaShown=null;let chestSkipped=false,skipWake=null;
+const sleep=ms=>new Promise(r=>{if(chestSkipped){r();return}const t=setTimeout(()=>{skipWake=null;r()},ms);skipWake=()=>{clearTimeout(t);skipWake=null;r()}});
+function skipChest(){if(!chestBusy||chestSkipped)return;chestSkipped=true;csFx.textContent='';csStage.classList.remove('shake');csStage.classList.add('open');if(skipWake)skipWake();shopRender()}
+function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function shopSave(){try{localStorage.setItem('shopdata',JSON.stringify(shopD))}catch(e){}}
+const OFFER_MS=3600000,PRICE={rare:50,epic:250,leg:500};
+function balText(){return '🪙 Монеты: '+(coinShown!==null?coinShown:shopD.coins)+'  ·  💎 Алмазы: '+(diaShown!==null?diaShown:shopD.dia)}
+function rollOffer(excl){const pool=SHOPF.filter(x=>!shopD.owned.includes(x));let q=pool.filter(x=>x!==excl);if(!q.length)q=pool;
+ shopD.offer={f:q.length?q[Math.floor(Math.random()*q.length)]:-1,t:Date.now(),b:false};shopSave()}
+function offerCheck(){const o=shopD.offer,now=Date.now();
+ if(!o||!o.t||now-o.t>=OFFER_MS||o.t>now+OFFER_MS)rollOffer(o&&o.f);
+ else if(o.f===-1&&SHOPF.some(x=>!shopD.owned.includes(x)))rollOffer(-1)}
+function buyOffer(){if(chestBusy)return;offerCheck();const o=shopD.offer;if(o.f<0||shopD.owned.includes(o.f))return;const pr=PRICE[SHOPR[o.f]];if(shopD.dia<pr)return;
+ shopD.dia-=pr;shopD.owned.push(o.f);o.b=true;shopSave();shopRender();offerNote.textContent='✅ Куплено: «'+EYES[o.f]+'»!';menuRender()}
+function offerRender(){offerCheck();const o=shopD.offer;offerBox.textContent='';
+ if(o.f<0){offerBox.textContent='🎉 Ты собрал все магазинные лица!';offerTimer.textContent='';return}
+ const rar=SHOPR[o.f],R=RAR[rar],pr=PRICE[rar],has=shopD.owned.includes(o.f),w=document.createElement('div');w.className='ofr';
+ w.appendChild(faceIcon(o.f,3));
+ const nm=document.createElement('div');nm.textContent=EYES[o.f]+' · '+R.s;nm.style.cssText='font-weight:bold;color:'+R.c+(rar=='leg'?';text-shadow:0 0 2px #000,0 0 2px #000':'');w.appendChild(nm);
+ if(has){const t=document.createElement('div');t.textContent=o.b?'✅ Куплено':'✅ Уже есть у тебя';t.style.fontSize='13px';w.appendChild(t);
+  const b=document.createElement('button');b.textContent='Надеть';b.onclick=()=>{skin.e=o.f;menuRender();b.textContent='Надето ✓'};w.appendChild(b)}
+ else{const b=document.createElement('button');b.style.fontWeight='bold';b.textContent='Купить за '+pr+' 💎';b.disabled=chestBusy||shopD.dia<pr;b.onclick=buyOffer;w.appendChild(b)}
+ offerBox.appendChild(w);offerTick()}
+function offerTick(){const o=shopD.offer;if(o.f<0){offerTimer.textContent='';return}const left=Math.max(0,OFFER_MS-(Date.now()-o.t)),m=Math.floor(left/60000),sc=Math.floor(left/1000)%60;
+ offerTimer.textContent='Новое лицо через '+String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0')}
+setInterval(()=>{if(shopm.style.display!=='flex')return;const o=shopD.offer;if(Date.now()-o.t>=OFFER_MS)shopRender();else offerTick()},1000);
+function addCoins(n){shopD.coins+=n;shopSave();if(shopm.style.display==='flex')shopRender()}
+function shopVisit(){const now=new Date(),t=dayKey(now);if(shopD.last===t)return;if(shopD.last&&shopD.last>t)return;
+ const y=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+ shopD.streak=(shopD.last&&shopD.last===y)?shopD.streak+1:1;shopD.last=t;
+ if((shopD.streak-1)%7===0)shopD.got=[];shopSave()}
+const dayNow=()=>((Math.max(1,shopD.streak)-1)%7)+1;
+function canClaim(){return shopD.claimed!==dayKey(new Date())}
+function claimDaily(){if(chestBusy)return;shopVisit();if(!canClaim())return;const d=dayNow(),r=DAILY[d-1];
+ shopD.claimed=dayKey(new Date());if(!shopD.got.includes(d))shopD.got.push(d);shopD.coins+=r.c;shopD.free+=r.f||0;shopSave();
+ chestRes.textContent='Награда за день '+d+': '+r.t.replace('🎁 ','');shopRender()}
+function csCard(tag,col,icon,name,note,face){
+ const d=document.createElement('div');d.className='csCard';d.style.setProperty('--c',col);
+ const t=document.createElement('div');t.className='csTag';t.textContent=tag;d.appendChild(t);
+ icon.classList.add('csIcon');d.appendChild(icon);
+ const nm=document.createElement('div');nm.className='csName';nm.textContent=name;d.appendChild(nm);
+ if(note){const q=document.createElement('div');q.className='csNote';q.textContent=note;d.appendChild(q)}
+ if(face!==undefined){const b=document.createElement('button');b.textContent='Надеть';b.onclick=()=>{skin.e=face;menuRender();b.textContent='Надето ✓'};d.appendChild(b)}
+ chestRes.appendChild(d);return d}
+function csSparks(n){if(chestSkipped)return;for(let i=0;i<n;i++){const sp=document.createElement('span'),ang=Math.PI*2*i/n+Math.random()*.4,d=70+Math.random()*60;sp.className='csSpark';sp.textContent=i%3==2?'⭐':'✨';sp.style.setProperty('--sx',Math.cos(ang)*d+'px');sp.style.setProperty('--sy',Math.sin(ang)*d*.8-30+'px');sp.style.animationDelay=(i*30)+'ms';csFx.appendChild(sp)}}
+async function openChest(kind){
+ if(chestBusy)return;
+ if(kind=='free'){if(shopD.free<=0)return}else if(kind=='first'){if(shopD.first)return}else if(!shopD.first||shopD.coins<CHEST_COST)return;
+ if(kind=='free')shopD.free--;else if(kind=='first')shopD.first=true;else shopD.coins-=CHEST_COST;
+ const c=5*(1+Math.floor(Math.random()*5));
+ const TOT=Object.values(RAR).reduce((a,r)=>a+r.p,0);
+ const pickRar=()=>{const x=Math.random()*TOT;let acc=0;for(const k of ['leg','epic','rare']){acc+=RAR[k].p;if(x<acc)return k}return 'rare'};
+ const n=Math.random()<TOT?1:0;
+ const drops=[];
+ for(let i=0;i<n;i++){const rar=pickRar(),pool=SHOPF.filter(x=>SHOPR[x]==rar),face=pool[Math.floor(Math.random()*pool.length)],dup=shopD.owned.includes(face);if(!dup)shopD.owned.push(face);drops.push({face,rar,dup})}
+ const before=shopD.dia;shopD.dia+=c;shopSave();
+ chestBusy=true;chestSkipped=noChestAnim;diaShown=before;chestRes.textContent='';csFx.textContent='';
+ const wasOpen=csStage.classList.contains('open');csStage.classList.remove('open');shopRender();
+ try{
+  if(chestSkipped)csStage.classList.add('open');
+  await sleep(wasOpen?500:80);
+  csStage.classList.add('shake');await sleep(650);csStage.classList.remove('shake');
+  csStage.classList.add('open');await sleep(450);
+  if(!chestSkipped)for(let i=0;i<c/5+3;i++){const e=document.createElement('span');e.className='csCoin';e.textContent='💎';e.style.setProperty('--dx',(Math.random()*120-60)+'px');e.style.setProperty('--dx2',(Math.random()*160-80)+'px');e.style.animationDelay=(i*70)+'ms';csFx.appendChild(e)}
+  csSparks(6);
+  await sleep(1500);
+  const ce=document.createElement('div');ce.textContent='💎';ce.style.fontSize='44px';ce.style.lineHeight='64px';
+  csCard('Алмазы','#38bdf8',ce,'+'+c+' 💎','');
+  const t0=performance.now();(function tick(now){const k=chestSkipped?1:Math.min(1,(now-t0)/800);diaShown=before+Math.round(c*k);shopCoins.textContent=balText();if(k<1)requestAnimationFrame(tick)})(t0);
+  await sleep(900);
+  for(const d of drops){const R=RAR[d.rar];csSparks({rare:5,epic:9,leg:16}[d.rar]);
+   const card=csCard(R.s,d.rar=='leg'?'#ffc400':R.c,faceIcon(d.face,3),EYES[d.face],d.dup?'🔁 Повторная иконка':'✨ Новая иконка!',d.face);
+   if(d.rar=='leg')card.querySelector('.csName').style.textShadow='0 0 6px #ffc400';
+   await sleep(d.rar=='leg'?1400:1000)}
+ }finally{chestBusy=false;chestSkipped=false;diaShown=null;shopRender()}}
+function shopRender(){
+ shopCoins.textContent=balText();offerNote.textContent='';
+ shopStreak.textContent='🔥 Дней подряд в игре: '+shopD.streak;
+ const d=dayNow();dayGrid.textContent='';
+ DAILY.forEach((r,i)=>{const n=i+1,q=document.createElement('div'),got=shopD.got.includes(n);
+  q.className='dc'+(n==d?' cur':'')+(got?' done':(n<d?' miss':''));
+  q.innerHTML='<b>День '+n+'</b><span>'+(got?'✅':r.t)+'</span>';dayGrid.appendChild(q)});
+ const cc=canClaim();dailyBtn.textContent=cc?'🎁 Забрать награду (день '+d+')':'✅ Награда за сегодня получена — приходи завтра';dailyBtn.disabled=!cc||chestBusy;
+ chestBtn.textContent=shopD.first?'📦 Открыть сундук — '+CHEST_COST+' 🪙':'📦 Первый сундук — бесплатно!';chestBtn.disabled=chestBusy||(shopD.first&&shopD.coins<CHEST_COST);
+ freeBtn.style.display=shopD.free>0?'inline-block':'none';freeBtn.disabled=chestBusy;csSkip.style.display=chestBusy&&!chestSkipped?'inline-block':'none';freeBtn.textContent='🎁 Бесплатный сундук ×'+shopD.free;
+ chestInfo.textContent='Сундук стоит '+CHEST_COST+' 🪙, первый — бесплатно. В нём 5, 10, 15, 20 или 25 💎 и шанс на магазинные лица (собрано '+shopD.owned.length+' из '+SHOPF.length+'; лица могут выпасть повторно). Шансы: '+Object.keys(RAR).reverse().map(k=>RAR[k].n+' '+Math.round(RAR[k].p*100)+'%').join(' · ')+'. Монеты: +5 за победу в соревновательном режиме (на рейтинг) и ежедневные награды. Алмазы тратятся на лицо в магазине: '+Object.keys(RAR).reverse().map(k=>RAR[k].s.toLowerCase()+' — '+PRICE[k]).join(', ')+' 💎.';offerRender()}
+shopBtn.onclick=()=>{shopVisit();if(!chestBusy){chestRes.textContent='';csFx.textContent='';csStage.classList.remove('open','shake')}shopRender();shopm.style.display='flex'};
+shopX.onclick=()=>{shopm.style.display='none';menuRender()};
+dailyBtn.onclick=claimDaily;chestBtn.onclick=()=>openChest(shopD.first?'paid':'first');freeBtn.onclick=()=>openChest('free');csSkip.onclick=skipChest;csStage.onclick=skipChest;
+shopVisit();
 buildPicker();recUI();tgLink.addEventListener('click',()=>grant('tg'));
 howBtn.onclick=()=>{how.style.display='flex';grant('play')};howX.onclick=()=>{how.style.display='none'};
 /* ===== настройки / кнопки движения ===== */
 let ctl={s:1,tp:0,js:1,jt:0,l:null,r:null,j:null,jb:false},editing=false,drag=null;
 let noPop=false;try{noPop=localStorage.getItem('shoppop')==='off'}catch(e){}
 let noNicks=false;try{noNicks=localStorage.getItem('shopnicks')==='off'}catch(e){}
+let noChestAnim=false;try{noChestAnim=localStorage.getItem('shopchestanim')==='off'}catch(e){}
 try{const c0=JSON.parse(localStorage.getItem('shopctl'));if(c0){const cl=(v,a,b,d)=>typeof v=='number'?Math.max(a,Math.min(b,v)):d;
  const ok=p=>p&&typeof p.x=='number'&&typeof p.y=='number'?{x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))}:null;
  ctl.s=cl(c0.s,.5,3,1);ctl.tp=cl(c0.tp,0,100,0);ctl.js=cl(c0.js,.5,3,1);ctl.jt=cl(c0.jt,0,100,0);ctl.l=ok(c0.l);ctl.r=ok(c0.r);ctl.j=ok(c0.j);ctl.jb=!!c0.jb}}catch(e){}
@@ -1934,11 +2245,13 @@ addEventListener('resize',applyCtl);
 function setLabels(){
  popBtn.textContent=noPop?'🪟 Показывать всплывающие окна у магазинов':'🪟 Убрать всплывающие окна у магазинов';
  nickBtn.textContent=noNicks?'🏷 Включить никнеймы игроков':'🏷 Выключить никнеймы игроков';
+ animBtn.textContent=noChestAnim?'📦 Включить анимацию сундука':'📦 Выключить анимацию сундука';
  setG.textContent=gfxOld?'🎨 Включить новую графику':'🎨 Включить старую графику'}
 setBtn.onclick=()=>{setLabels();setm.style.display='flex'};
 setX.onclick=()=>{setm.style.display='none'};
 popBtn.onclick=()=>{noPop=!noPop;try{localStorage.setItem('shoppop',noPop?'off':'on')}catch(e){}setLabels()};
 nickBtn.onclick=()=>{noNicks=!noNicks;try{localStorage.setItem('shopnicks',noNicks?'off':'on')}catch(e){}setLabels()};
+animBtn.onclick=()=>{noChestAnim=!noChestAnim;try{localStorage.setItem('shopchestanim',noChestAnim?'off':'on')}catch(e){}setLabels()};
 setG.onclick=()=>{gfxOld=!gfxOld;try{localStorage.setItem('shopgfx',gfxOld?'old':'new')}catch(e){}setLabels()};
 applyCtl();
 gt.onclick=()=>{if(!hasAch('tg')){lock.textContent='Чтобы открыть градиент, получи достижение «Спасибо за поддержку» (нажми «✈ Телеграм канал»)';return}lock.textContent='';skin.g=skin.g?null:(skin.c=='#2979ff'?'#ff1744':'#2979ff');menuRender()};
@@ -2089,7 +2402,7 @@ function act(k){
  else if(k==8){if(stars>=5&&money>=goal()){money-=goal();over='win';markWin();if(!hard&&!hw&&!kid&&!deb&&money===0)grant('perfect')}else say('Чтобы закончить игру нужно ★5 и $'+goal()+' (сейчас ★'+stars.toFixed(1)+', $'+Math.floor(money)+')')}
  else if(k==6){if(spd>=SPD.length)say('Скорость уже максимальная!');else if(money>=spP()){money-=spP();spd++;say('Скорость ур.'+spd+'!')}else say('Не хватает денег! Нужно $'+spP())}
  else if(k==7){const pr=starPrice();if(stars>=5)say('Звёзд уже максимум!');else if(money>=pr){money-=pr;stars+=0.5;say('+0.5 звезды! Теперь '+stars.toFixed(1))}else say('Не хватает денег! Нужно $'+pr)}}
-addEventListener('keydown',e=>{if(how.style.display==='flex'||achm.style.display==='flex'||cred.style.display==='flex'||altm.style.display==='flex'||setm.style.display==='flex'||hwCh.style.display==='flex'||debCh.style.display==='flex'||rivalIntro.style.display==='flex'){if(e.code=='Escape'){how.style.display='none';achm.style.display='none';cred.style.display='none';altm.style.display='none';setm.style.display='none';hwCh.style.display='none';debCh.style.display='none';rivalIntro.style.display='none'}return}
+addEventListener('keydown',e=>{if(how.style.display==='flex'||skinm.style.display==='flex'||shopm.style.display==='flex'||achm.style.display==='flex'||cred.style.display==='flex'||altm.style.display==='flex'||setm.style.display==='flex'||hwCh.style.display==='flex'||debCh.style.display==='flex'||rivalIntro.style.display==='flex'){if(e.code=='Escape'){how.style.display='none';skinm.style.display='none';shopm.style.display='none';achm.style.display='none';cred.style.display='none';altm.style.display='none';setm.style.display='none';hwCh.style.display='none';debCh.style.display='none';rivalIntro.style.display='none'}return}
  if(editing){if(e.code=='Escape')finishCtl();return}
  keys[e.code]=true;
  if(['ArrowUp','ArrowLeft','ArrowRight','Space'].includes(e.code)&&!paused)e.preventDefault();
